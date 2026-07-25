@@ -180,4 +180,10 @@ export const fetchSupporters = async ({ signal, allowCache = true } = {}) => {
   }
 };
 
-export default { fetchSupporters, readSupporterCache, sendWebsiteOpenNotification };
+const backendService = {
+  fetchSupporters,
+  readSupporterCache,
+  sendWebsiteOpenNotification,
+};
+
+export default backendService;
