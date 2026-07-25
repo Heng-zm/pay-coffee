@@ -1,7 +1,10 @@
 import config from '../config/config';
 
-const VISIT_STORAGE_KEY = 'ozo_visit_notification_sent_at_v4';
-const SUPPORTERS_CACHE_KEY = 'ozo_supporters_cache_v4';
+const VISIT_STORAGE_KEY = 'ozo_visit_notification_sent_at_v5';
+const PUBLIC_KEY_CACHE_KEY = 'ozo_visit_public_key_v1';
+const SUPPORTERS_CACHE_KEY = 'ozo_supporters_cache_v5';
+const ENCRYPTION_NAME = 'rsa-oaep-aes-gcm-v1';
+const AAD_TEXT = 'ozo-visit-v1';
 
 const safeWindow = () => (typeof window !== 'undefined' ? window : null);
 const safeNavigator = () => (typeof navigator !== 'undefined' ? navigator : null);
@@ -35,6 +38,21 @@ const requestJson = async (url, options = {}, timeoutMs = config.api.requestTime
     window.clearTimeout(timeoutId);
     externalSignal?.removeEventListener('abort', abort);
   }
+};
+
+const bytesToBase64 = (value) => {
+  const bytes = value instanceof Uint8Array ? value : new Uint8Array(value);
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let index = 0; index < bytes.length; index += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + chunkSize));
+  }
+  return window.btoa(binary);
+};
+
+const base64ToBytes = (value) => {
+  const binary = window.atob(String(value || '').replace(/\s+/g, ''));
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
 };
 
 const getDeviceInfo = (userAgent = '') => {
@@ -115,24 +133,108 @@ const createVisitPayload = (extra = {}) => {
   };
 };
 
+const readCachedPublicKey = () => {
+  try {
+    const cached = JSON.parse(sessionStorage.getItem(PUBLIC_KEY_CACHE_KEY) || 'null');
+    return cached?.publicKey || '';
+  } catch (_error) {
+    return '';
+  }
+};
+
+const cachePublicKey = (publicKey) => {
+  try {
+    sessionStorage.setItem(PUBLIC_KEY_CACHE_KEY, JSON.stringify({ publicKey }));
+  } catch (_error) {
+    // Storage can be blocked in private mode.
+  }
+};
+
+const getVisitPublicKey = async () => {
+  const cached = readCachedPublicKey();
+  if (cached) return cached;
+
+  const data = await requestJson(config.api.endpoints.visitPublicKey, {
+    method: 'GET',
+    cache: 'no-store',
+  }, config.notifications.requestTimeoutMs);
+
+  if (data?.algorithm !== ENCRYPTION_NAME || !data?.publicKey) {
+    throw new Error('Backend returned an invalid visit encryption key.');
+  }
+
+  cachePublicKey(data.publicKey);
+  return data.publicKey;
+};
+
+const encryptVisitPayload = async (payload) => {
+  const win = safeWindow();
+  const subtle = win?.crypto?.subtle;
+  if (!subtle || typeof TextEncoder === 'undefined') {
+    throw new Error('This browser does not support secure visit encryption.');
+  }
+
+  const publicKeyBase64 = await getVisitPublicKey();
+  const publicKey = await subtle.importKey(
+    'spki',
+    base64ToBytes(publicKeyBase64),
+    { name: 'RSA-OAEP', hash: 'SHA-256' },
+    false,
+    ['encrypt'],
+  );
+
+  const aesKey = await subtle.generateKey(
+    { name: 'AES-GCM', length: 256 },
+    true,
+    ['encrypt'],
+  );
+  const iv = win.crypto.getRandomValues(new Uint8Array(12));
+  const encoder = new TextEncoder();
+  const ciphertext = await subtle.encrypt(
+    {
+      name: 'AES-GCM',
+      iv,
+      additionalData: encoder.encode(AAD_TEXT),
+      tagLength: 128,
+    },
+    aesKey,
+    encoder.encode(JSON.stringify(payload)),
+  );
+  const rawAesKey = await subtle.exportKey('raw', aesKey);
+  const encryptedKey = await subtle.encrypt(
+    { name: 'RSA-OAEP' },
+    publicKey,
+    rawAesKey,
+  );
+
+  return {
+    encryption: ENCRYPTION_NAME,
+    encryptedKey: bytesToBase64(encryptedKey),
+    iv: bytesToBase64(iv),
+    ciphertext: bytesToBase64(ciphertext),
+  };
+};
+
 export const sendWebsiteOpenNotification = async (extra = {}) => {
   if (!config.notifications.websiteVisitEnabled || typeof fetch !== 'function') return false;
   if (shouldThrottleVisit()) return false;
 
   try {
+    const encryptedEnvelope = await encryptVisitPayload(createVisitPayload(extra));
     const data = await requestJson(config.api.endpoints.visit, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(createVisitPayload(extra)),
+      body: JSON.stringify(encryptedEnvelope),
       keepalive: true,
     }, config.notifications.requestTimeoutMs);
     if (data?.ok) markVisitSent();
     return Boolean(data?.ok);
   } catch (error) {
-    if (config.debug && error?.name !== 'AbortError') console.warn('Visit notification failed:', error);
+    if (config.debug && error?.name !== 'AbortError') console.warn('Encrypted visit notification failed:', error);
     return false;
   }
 };
+
 
 const normalizeSupporter = (item, index) => ({
   id: item.id || `${item.name}-${index}`,
@@ -147,9 +249,12 @@ const normalizeSupporter = (item, index) => ({
 
 const saveSupporterCache = (supporters) => {
   try {
-    localStorage.setItem(SUPPORTERS_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), supporters }));
+    localStorage.setItem(SUPPORTERS_CACHE_KEY, JSON.stringify({
+      savedAt: Date.now(),
+      supporters,
+    }));
   } catch (_error) {
-    // Ignore storage errors.
+    // Storage can be blocked in private mode.
   }
 };
 
@@ -166,16 +271,24 @@ export const fetchSupporters = async ({ signal, allowCache = true } = {}) => {
   try {
     const url = new URL(config.api.endpoints.supporters);
     url.searchParams.set('limit', String(config.app.maxSupporters));
-    const data = await requestJson(url.toString(), { method: 'GET', signal, cache: 'no-store' });
+
+    const data = await requestJson(url.toString(), {
+      method: 'GET',
+      signal,
+      cache: 'no-store',
+    });
+
     const supporters = (Array.isArray(data?.supporters) ? data.supporters : [])
       .map(normalizeSupporter)
       .filter((item) => item.name && Number.isFinite(item.amount) && item.amount > 0);
+
     saveSupporterCache(supporters);
     return supporters;
   } catch (error) {
     if (error?.name === 'AbortError') throw error;
+
     const cached = allowCache ? readSupporterCache() : [];
-    if (cached.length) return cached;
+    if (cached.length > 0) return cached;
     throw error;
   }
 };

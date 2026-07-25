@@ -19,10 +19,6 @@ class ErrorBoundary extends React.Component {
     }
   }
 
-  handleTryAgain = () => {
-    this.setState({ hasError: false, error: null, errorInfo: null });
-    this.props.onReset?.();
-  };
 
   handleRefresh = () => {
     window.location.reload();
@@ -39,13 +35,10 @@ class ErrorBoundary extends React.Component {
         <div className="error-boundary-content">
           <span className="error-boundary-icon" aria-hidden="true">!</span>
           <h1 id="app-error-title">Something went wrong</h1>
-          <p>The page could not finish loading. Try again, or reload the website.</p>
+          <p>The page could not finish loading. Reload the website to continue.</p>
 
           <div className="error-boundary-actions">
-            <button onClick={this.handleTryAgain} className="error-boundary-button" type="button">
-              Try Again
-            </button>
-            <button onClick={this.handleRefresh} className="error-boundary-button secondary" type="button">
+            <button onClick={this.handleRefresh} className="error-boundary-button" type="button">
               Reload Page
             </button>
           </div>

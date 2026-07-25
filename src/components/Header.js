@@ -1,7 +1,7 @@
 import React from 'react';
 import config from '../config/config';
 
-const Header = React.memo(({ isOnline = true }) => {
+const Header = React.memo(() => {
   const [stickerFailed, setStickerFailed] = React.useState(false);
   const stickerSrc = config.assets?.getImageUrl?.('moneySticker') || '/money.png';
 
@@ -15,16 +15,6 @@ const Header = React.memo(({ isOnline = true }) => {
         </div>
 
         <div className="header-right-zone">
-          <span
-            className={`connection-indicator ${isOnline ? 'online' : 'offline'}`}
-            role="status"
-            aria-live="polite"
-            title={isOnline ? 'Internet connection available' : 'No internet connection'}
-          >
-            <span className="connection-dot" aria-hidden="true" />
-            {isOnline ? 'Online' : 'Offline'}
-          </span>
-
           {!stickerFailed && stickerSrc && (
             <img
               src={stickerSrc}

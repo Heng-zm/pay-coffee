@@ -51,7 +51,7 @@ function App() {
       id="payment-container"
     >
       <MoneyRain />
-      <Header isOnline={isOnline} />
+      <Header />
 
       {!configValid && (
         <div className="config-warning" role="alert">

@@ -75,7 +75,7 @@ const MainContent = ({ isOnline = true }) => {
       {!isOnline && (
         <div className="offline-notice" role="alert">
           <span aria-hidden="true">⚠️</span>
-          <span>No internet connection. Bank links and live supporters are temporarily unavailable.</span>
+          <span>No internet connection. Bank links are temporarily unavailable.</span>
         </div>
       )}
     </main>

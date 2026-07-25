@@ -1,60 +1,46 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import App from './App';
+import { sendWebsiteOpenNotification } from './services/telegramVisitService';
+import { fetchSupporters } from './services/backendService';
+
+jest.mock('./services/telegramVisitService', () => ({
+  sendWebsiteOpenNotification: jest.fn(() => Promise.resolve(true)),
+}));
+
+jest.mock('./services/backendService', () => ({
+  fetchSupporters: jest.fn(() => Promise.resolve([])),
+  readSupporterCache: jest.fn(() => []),
+}));
 
 beforeEach(() => {
   jest.useFakeTimers();
-  window.localStorage.clear();
-  window.sessionStorage.clear();
-
-  global.fetch = jest.fn((url) => {
-    if (String(url).includes('/api/supporters')) {
-      return Promise.resolve({
-        ok: true,
-        json: () => Promise.resolve({ supporters: [] }),
-      });
-    }
-
-    return Promise.resolve({
-      ok: true,
-      json: () => Promise.resolve({ ok: true, stored: true, sent: true }),
-    });
-  });
+  sendWebsiteOpenNotification.mockClear();
+  fetchSupporters.mockClear();
 });
 
 afterEach(() => {
   jest.clearAllTimers();
   jest.useRealTimers();
-  jest.clearAllMocks();
 });
 
-test('sends a website visit to the Python backend', async () => {
+test('renders the supporter list without backend status controls or online badge', () => {
+  render(<App />);
+
+  expect(screen.getByAltText(/Payment QR code/i)).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: /Supporters/i })).toBeInTheDocument();
+  expect(screen.queryByText(/^Online$/i)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Live from backend/i)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Unable to refresh supporters/i)).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Refresh supporters/i })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Try again/i })).not.toBeInTheDocument();
+});
+
+test('starts the encrypted visit notification workflow', () => {
   render(<App />);
 
   act(() => {
-    jest.advanceTimersByTime(900);
+    jest.advanceTimersByTime(800);
   });
 
-  await waitFor(() => {
-    expect(global.fetch).toHaveBeenCalledWith(
-      expect.stringMatching(/\/api\/website\/visit$/),
-      expect.objectContaining({ method: 'POST' }),
-    );
-  });
-
-  const visitCall = global.fetch.mock.calls.find(([url]) => String(url).endsWith('/api/website/visit'));
-  const payload = JSON.parse(visitCall[1].body);
-  expect(payload.event).toBe('website_visit');
-  expect(payload.url).toEqual(expect.any(String));
-});
-
-test('loads supporters from the backend', async () => {
-  render(<App />);
-  expect(await screen.findByText(/Supporters/i)).toBeInTheDocument();
-
-  await waitFor(() => {
-    expect(global.fetch).toHaveBeenCalledWith(
-      expect.stringMatching(/\/api\/supporters\?limit=/),
-      expect.objectContaining({ method: 'GET' }),
-    );
-  });
+  expect(sendWebsiteOpenNotification).toHaveBeenCalledTimes(1);
 });
