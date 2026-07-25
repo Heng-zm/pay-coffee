@@ -3,33 +3,34 @@ import config from '../config/config';
 
 const QRCode = React.memo(() => {
   const [imageFailed, setImageFailed] = useState(false);
-  const qrCodeUrl = useMemo(() => config.assets.getImageUrl('qr'), []);
+  const qrCodeUrl = useMemo(() => config.assets?.getImageUrl?.('qr') || '', []);
 
   return (
-    <div className="qr-code-container">
+    <figure className="qr-code-container">
       <div className="qr-glow" aria-hidden="true" />
       {qrCodeUrl && !imageFailed ? (
         <img
           className="qr-code-img"
           src={qrCodeUrl}
-          alt="Payment QR code"
+          alt="KHQR payment QR code"
           width="360"
           height="360"
           fetchPriority="high"
           loading="eager"
-          decoding="sync"
+          decoding="async"
+          draggable="false"
           onError={() => setImageFailed(true)}
         />
       ) : (
-        <div className="qr-fallback-card" role="img" aria-label="KHQR payment QR placeholder">
+        <div className="qr-fallback-card" role="img" aria-label="KHQR image is not configured">
           <div>
             <strong>KHQR</strong>
-            <span>Add your QR image as public/qr.PNG</span>
+            <span>Add the QR image to public/qr.PNG or set REACT_APP_QR_IMAGE_URL.</span>
           </div>
         </div>
       )}
-      <div className="qr-overlay" aria-hidden="true">$</div>
-    </div>
+      <figcaption className="qr-caption">Scan using any KHQR-supported banking app</figcaption>
+    </figure>
   );
 });
 

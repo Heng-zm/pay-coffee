@@ -60,7 +60,7 @@ function App() {
       )}
 
       <MainContent isOnline={isOnline} />
-      <DonationsList />
+      <DonationsList isOnline={isOnline} />
       <Footer />
     </div>
   );

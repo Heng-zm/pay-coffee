@@ -3,61 +3,63 @@ import React from 'react';
 class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = {
-      hasError: false,
-      error: null,
-      errorInfo: null,
-    };
+    this.state = { hasError: false, error: null, errorInfo: null };
   }
 
   static getDerivedStateFromError(error) {
-    return {
-      hasError: true,
-      error,
-    };
+    return { hasError: true, error };
   }
 
   componentDidCatch(error, errorInfo) {
-    console.error('ErrorBoundary caught an error:', error, errorInfo);
-    this.setState({ error, errorInfo });
+    this.setState({ errorInfo });
+    this.props.onError?.(error, errorInfo);
+
+    if (process.env.NODE_ENV !== 'production') {
+      console.error('ErrorBoundary caught an error:', error, errorInfo);
+    }
   }
+
+  handleTryAgain = () => {
+    this.setState({ hasError: false, error: null, errorInfo: null });
+    this.props.onReset?.();
+  };
 
   handleRefresh = () => {
     window.location.reload();
   };
 
   render() {
-    if (this.state.hasError) {
-      const errorMessage = this.state.error ? this.state.error.toString() : 'Unknown error';
-      const componentStack = this.state.errorInfo?.componentStack || '';
+    if (!this.state.hasError) return this.props.children;
 
-      return (
-        <div className="error-boundary" role="alert">
-          <div className="error-boundary-content">
-            <h1>Something went wrong</h1>
-            <p>Please refresh the page and try again.</p>
+    const errorMessage = this.state.error?.toString() || 'Unknown error';
+    const componentStack = this.state.errorInfo?.componentStack || '';
 
-            <button
-              onClick={this.handleRefresh}
-              className="error-boundary-button"
-              type="button"
-            >
-              Refresh Page
+    return (
+      <main className="error-boundary" role="alert" aria-labelledby="app-error-title">
+        <div className="error-boundary-content">
+          <span className="error-boundary-icon" aria-hidden="true">!</span>
+          <h1 id="app-error-title">Something went wrong</h1>
+          <p>The page could not finish loading. Try again, or reload the website.</p>
+
+          <div className="error-boundary-actions">
+            <button onClick={this.handleTryAgain} className="error-boundary-button" type="button">
+              Try Again
             </button>
-
-            {process.env.NODE_ENV === 'development' && (
-              <details className="error-details">
-                <summary>Error Details</summary>
-                <pre>{errorMessage}</pre>
-                {componentStack && <pre>{componentStack}</pre>}
-              </details>
-            )}
+            <button onClick={this.handleRefresh} className="error-boundary-button secondary" type="button">
+              Reload Page
+            </button>
           </div>
-        </div>
-      );
-    }
 
-    return this.props.children;
+          {process.env.NODE_ENV === 'development' && (
+            <details className="error-details">
+              <summary>Error details</summary>
+              <pre>{errorMessage}</pre>
+              {componentStack && <pre>{componentStack}</pre>}
+            </details>
+          )}
+        </div>
+      </main>
+    );
   }
 }
 

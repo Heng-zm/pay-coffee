@@ -25,7 +25,9 @@ const BankIcon = React.memo(({ src, fallback, alt }) => {
 
 BankIcon.displayName = 'BankIcon';
 
-const PaymentButtons = React.memo(({ onPaymentStart, paymentInProgress, isOnline }) => {
+const isHttpUrl = (value = '') => /^https?:\/\//i.test(value);
+
+const PaymentButtons = React.memo(({ onPaymentStart, paymentInProgress = false, isOnline = true }) => {
   const banks = useMemo(() => ([
     {
       id: 'open-aba-scanner-btn',
@@ -36,7 +38,7 @@ const PaymentButtons = React.memo(({ onPaymentStart, paymentInProgress, isOnline
       url: config.payment?.aba?.url || '',
       icon: config.assets?.getImageUrl?.('aba') || '/aba.PNG',
       fallback: 'ABA',
-      alt: 'ABA Bank Icon',
+      alt: 'ABA Bank icon',
     },
     {
       id: 'open-acleda-scanner-btn',
@@ -47,7 +49,7 @@ const PaymentButtons = React.memo(({ onPaymentStart, paymentInProgress, isOnline
       url: config.payment?.acleda?.fullUrl || '',
       icon: config.assets?.getImageUrl?.('acleda') || '/acleda.PNG',
       fallback: 'A',
-      alt: 'ACLEDA Bank Icon',
+      alt: 'ACLEDA Bank icon',
     },
     {
       id: 'open-wing-scanner-btn',
@@ -58,11 +60,18 @@ const PaymentButtons = React.memo(({ onPaymentStart, paymentInProgress, isOnline
       url: config.payment?.wing?.url || '',
       icon: config.assets?.getImageUrl?.('wing') || '/wing.png',
       fallback: 'W',
-      alt: 'Wing Bank Icon',
+      alt: 'Wing Bank icon',
     },
   ]), []);
 
-  const renderButtonContent = useCallback((bank) => (
+  const getDisabledReason = useCallback((bank) => {
+    if (!isOnline) return 'offline';
+    if (paymentInProgress) return 'another payment app is opening';
+    if (!bank.url) return 'payment link not configured';
+    return '';
+  }, [isOnline, paymentInProgress]);
+
+  const content = useCallback((bank) => (
     <>
       <BankIcon src={bank.icon} fallback={bank.fallback} alt={bank.alt} />
       <span className="bank-button-text">
@@ -73,61 +82,54 @@ const PaymentButtons = React.memo(({ onPaymentStart, paymentInProgress, isOnline
     </>
   ), []);
 
-  const renderDisabledButton = useCallback((bank, reason) => (
-    <button
-      key={bank.id}
-      id={bank.id}
-      className={`bank-scanner-link ${bank.className} disabled`}
-      aria-label={`Pay with ${bank.method} (${reason})`}
-      disabled
-      type="button"
-    >
-      {renderButtonContent(bank)}
-    </button>
-  ), [renderButtonContent]);
-
-  const getDisabledReason = useCallback((bank) => {
-    if (!isOnline) return 'Offline';
-    if (paymentInProgress) return 'Payment app opening';
-    if (!bank.url) return 'Link not configured';
-    return '';
-  }, [isOnline, paymentInProgress]);
-
-  const handleButtonClick = useCallback((bank) => {
-    onPaymentStart?.({ method: bank.method });
-  }, [onPaymentStart]);
-
   return (
     <div className="payment-actions">
       <div className="instructions">
         <div className="scan-text">SCAN TO PAY</div>
-        <div className="or-text">OR OPEN BANK APP</div>
+        <div className="or-text">OR OPEN YOUR BANK APP</div>
       </div>
 
-      <div className="payment-button-grid">
+      <div className="payment-button-grid" aria-busy={paymentInProgress}>
         {banks.map((bank) => {
           const disabledReason = getDisabledReason(bank);
 
           if (disabledReason) {
-            return renderDisabledButton(bank, disabledReason);
+            return (
+              <button
+                key={bank.id}
+                id={bank.id}
+                className={`bank-scanner-link ${bank.className} disabled`}
+                aria-label={`Pay with ${bank.method}: ${disabledReason}`}
+                title={disabledReason}
+                disabled
+                type="button"
+              >
+                {content(bank)}
+              </button>
+            );
           }
 
+          const opensNewTab = isHttpUrl(bank.url);
           return (
             <a
               key={bank.id}
               id={bank.id}
               className={`bank-scanner-link ${bank.className}`}
               href={bank.url}
-              target="_blank"
-              rel="noopener noreferrer"
+              target={opensNewTab ? '_blank' : undefined}
+              rel={opensNewTab ? 'noopener noreferrer' : undefined}
               aria-label={`Pay with ${bank.method}`}
-              onClick={() => handleButtonClick(bank)}
+              onClick={() => onPaymentStart?.({ method: bank.method, url: bank.url })}
             >
-              {renderButtonContent(bank)}
+              {content(bank)}
             </a>
           );
         })}
       </div>
+
+      <p className="payment-disclaimer">
+        Confirm the recipient and amount inside your bank app before paying.
+      </p>
     </div>
   );
 });

@@ -3,17 +3,37 @@
  *
  * React environment variables are public browser settings only. Do not place
  * TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID here. Telegram visit notifications
- * are sent through /api/website/visit, where Vercel Environment Variables stay private.
- * Supporters remain static and do not require an API.
+ * are sent to the separate Python backend through /api/website/visit.
+ * Supabase and Telegram secrets stay only in backend environment variables.
  */
 
 const DEFAULT_ABA_PAYMENT_URL = 'https://pay.ababank.com/oRF8/46g8eilb';
 const DEFAULT_WING_PAYMENT_URL = 'https://wingmoney.app.link/Ir9xtksOs4b';
 const DEFAULT_ACLEDA_PAYMENT_URL = 'https://acledabank.com.kh/acleda?payment_data=qWY5B2SAUfIhLblxzOtfu5ckLzMHjaSki6Ru0bsOyNK+ylPBgZ0sHH6BeGUscKoEaK6msRM5QuN4T4WvLq020epHT+1WVUtpGCJww3z3aBbPU5LTa09U4Zu9tLeWNUNQnRD7vTxOdM8auhzZmg63PYThaYmyhlmDqJK2hc3hEEU0bJem9tWLx2aNrjGQd0/cPHZptX2v3GDs729jsB9oFdFwP2Hv+8k64jKEArZgUIGuhVdBSU1urPG3y444m/Vo&key=khqr';
 
+// Safe browser-visible defaults. These values are bundled into the React app.
+// Never add Supabase, Telegram, admin, or hashing secrets here.
+export const PUBLIC_RUNTIME_DEFAULTS = Object.freeze({
+  backendUrl: 'http://localhost:8000',
+  websiteVisitNotifyEnabled: true,
+  websiteVisitEndpoint: '/api/website/visit',
+  supportersEndpoint: '/api/supporters',
+  supportersRefreshMs: 60000,
+  maxSupporters: 100,
+  debug: false,
+});
+
 const isTruthy = (value) => ['1', 'true', 'yes', 'on'].includes(String(value).trim().toLowerCase());
 const isFalsey = (value) => ['0', 'false', 'no', 'off'].includes(String(value).trim().toLowerCase());
+const trimTrailingSlash = (value = '') => String(value).replace(/\/+$/, '');
 const isAbsoluteHttpUrl = (value = '') => /^https?:\/\//i.test(String(value));
+const backendUrl = trimTrailingSlash(
+  process.env.REACT_APP_BACKEND_URL || PUBLIC_RUNTIME_DEFAULTS.backendUrl,
+);
+const buildBackendUrl = (endpoint = '') => {
+  if (isAbsoluteHttpUrl(endpoint)) return endpoint;
+  return `${backendUrl}${String(endpoint).startsWith('/') ? endpoint : `/${endpoint}`}`;
+};
 
 const envBoolean = (value, fallback = false) => {
   if (value === undefined || value === null || value === '') return fallback;
@@ -89,7 +109,20 @@ const config = {
     return this.environment === 'development';
   },
 
-  debug: envBoolean(process.env.REACT_APP_DEBUG, false),
+  debug: envBoolean(process.env.REACT_APP_DEBUG, PUBLIC_RUNTIME_DEFAULTS.debug),
+
+  api: {
+    backendUrl,
+    requestTimeoutMs: parsePositiveInt(process.env.REACT_APP_API_TIMEOUT_MS, 8000, 1000),
+    endpoints: {
+      supporters: buildBackendUrl(
+        process.env.REACT_APP_SUPPORTERS_ENDPOINT || PUBLIC_RUNTIME_DEFAULTS.supportersEndpoint,
+      ),
+      visit: buildBackendUrl(
+        process.env.REACT_APP_WEBSITE_VISIT_ENDPOINT || PUBLIC_RUNTIME_DEFAULTS.websiteVisitEndpoint,
+      ),
+    },
+  },
 
   payment: {
     aba: {
@@ -151,16 +184,28 @@ const config = {
   },
 
   notifications: {
-    websiteVisitEnabled: envBoolean(process.env.REACT_APP_WEBSITE_VISIT_NOTIFY_ENABLED, true),
-    visitEndpoint: process.env.REACT_APP_WEBSITE_VISIT_ENDPOINT || '/api/website/visit',
+    websiteVisitEnabled: envBoolean(
+      process.env.REACT_APP_WEBSITE_VISIT_NOTIFY_ENABLED,
+      PUBLIC_RUNTIME_DEFAULTS.websiteVisitNotifyEnabled,
+    ),
     visitCooldownMinutes: parsePositiveInt(process.env.REACT_APP_WEBSITE_VISIT_COOLDOWN_MINUTES, 30, 1),
     requestTimeoutMs: parsePositiveInt(process.env.REACT_APP_NOTIFICATION_TIMEOUT_MS, 6000, 1000),
   },
 
   app: {
     showSupporters: envBoolean(process.env.REACT_APP_SHOW_SUPPORTERS, true),
-    maxSupporters: parsePositiveInt(process.env.REACT_APP_MAX_SUPPORTERS, 100, 1),
+    maxSupporters: parsePositiveInt(
+      process.env.REACT_APP_MAX_SUPPORTERS,
+      PUBLIC_RUNTIME_DEFAULTS.maxSupporters,
+      1,
+    ),
     supporters: parseSupportersJson(process.env.REACT_APP_STATIC_SUPPORTERS_JSON || '[]'),
+    supportersRefreshMs: parsePositiveInt(
+      process.env.REACT_APP_SUPPORTERS_REFRESH_MS,
+      PUBLIC_RUNTIME_DEFAULTS.supportersRefreshMs,
+      10000,
+    ),
+    supportersCacheMaxAgeMs: parsePositiveInt(process.env.REACT_APP_SUPPORTERS_CACHE_MAX_AGE_MS, 21600000, 60000),
   },
 };
 
