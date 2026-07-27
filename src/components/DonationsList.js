@@ -13,19 +13,30 @@ const getInitialSupporters = () => {
 };
 
 const formatMoney = (amount, currency = 'USD') => {
-  const safeAmount = Number(amount || 0);
+  const parsedAmount = Number(amount || 0);
+  const safeAmount = Number.isFinite(parsedAmount) ? parsedAmount : 0;
   const safeCurrency = /^[A-Z]{3}$/.test(String(currency || '').toUpperCase())
     ? String(currency).toUpperCase()
     : 'USD';
+
+  if (safeCurrency === 'KHR') {
+    const formattedRiel = new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(safeAmount);
+
+    return `៛ ${formattedRiel}`;
+  }
 
   try {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: safeCurrency,
-      maximumFractionDigits: safeCurrency === 'KHR' ? 0 : 2,
-    }).format(Number.isFinite(safeAmount) ? safeAmount : 0);
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(safeAmount);
   } catch (_error) {
-    return `${safeCurrency} ${(Number.isFinite(safeAmount) ? safeAmount : 0).toFixed(2)}`;
+    return `${safeCurrency} ${safeAmount.toFixed(2)}`;
   }
 };
 
