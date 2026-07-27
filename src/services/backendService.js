@@ -9,7 +9,6 @@ const AAD_TEXT = 'ozo-visit-v1';
 const safeWindow = () => (typeof window !== 'undefined' ? window : null);
 const safeNavigator = () => (typeof navigator !== 'undefined' ? navigator : null);
 const safeDocument = () => (typeof document !== 'undefined' ? document : null);
-const timeoutApi = () => safeWindow() || globalThis;
 
 class ApiError extends Error {
   constructor(message, { status = 0, data = null } = {}) {
@@ -20,13 +19,21 @@ class ApiError extends Error {
   }
 }
 
+const getTimerApi = () => {
+  const win = safeWindow();
+  if (!win) {
+    throw new ApiError('Browser timer API is not available.');
+  }
+  return win;
+};
+
 const requestJson = async (url, options = {}, timeoutMs = config.api.requestTimeoutMs) => {
   if (typeof fetch !== 'function') {
     throw new ApiError('Fetch API is not available in this browser.');
   }
 
   const controller = new AbortController();
-  const timerApi = timeoutApi();
+  const timerApi = getTimerApi();
   const timeoutId = timerApi.setTimeout(() => controller.abort(), timeoutMs);
   const externalSignal = options.signal;
   const abort = () => controller.abort();

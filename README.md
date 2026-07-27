@@ -44,3 +44,14 @@ Do not place Telegram tokens, Supabase secrets, private encryption keys, adminis
 - Payment clicks have a synchronous duplicate-click guard.
 - Money animation uses fewer deterministic elements and supports older media-query listeners.
 - Timer updates once per second and does not announce every tick to screen readers.
+
+## Browserslist database maintenance
+
+The `caniuse-lite is outdated` message is a warning and does not fail the build. Periodically update the local browser-support database from the complete project directory:
+
+```bash
+npx update-browserslist-db@latest
+```
+
+Commit the resulting lockfile changes. The build failure fixed in this revision was the ESLint `globalThis is not defined` error in `src/services/backendService.js`.
+
