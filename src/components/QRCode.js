@@ -1,9 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import config from '../config/config';
 
 const QRCode = React.memo(() => {
   const [imageFailed, setImageFailed] = useState(false);
-  const qrCodeUrl = useMemo(() => config.assets?.getImageUrl?.('qr') || '', []);
+  const qrCodeUrl = config.assets?.getImageUrl?.('qr') || '';
 
   return (
     <figure className="qr-code-container">

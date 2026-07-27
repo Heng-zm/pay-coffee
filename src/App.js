@@ -13,24 +13,26 @@ function App() {
   const [isOnline, setIsOnline] = useState(() => (
     typeof navigator !== 'undefined' ? navigator.onLine : true
   ));
-  const [configValid, setConfigValid] = useState(true);
+  const [configValid] = useState(() => validateConfig());
 
   useEffect(() => {
-    setConfigValid(validateConfig());
-  }, []);
-
-  useEffect(() => {
-    if (!configValid || notificationStartedRef.current) {
+    if (!configValid || !isOnline || notificationStartedRef.current) {
       return undefined;
     }
 
-    notificationStartedRef.current = true;
     const timer = window.setTimeout(() => {
-      sendWebsiteOpenNotification().catch(() => undefined);
+      if (notificationStartedRef.current) return;
+      notificationStartedRef.current = true;
+
+      sendWebsiteOpenNotification().then((sent) => {
+        if (!sent) notificationStartedRef.current = false;
+      }).catch(() => {
+        notificationStartedRef.current = false;
+      });
     }, 700);
 
     return () => window.clearTimeout(timer);
-  }, [configValid]);
+  }, [configValid, isOnline]);
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);

@@ -12,13 +12,9 @@ class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     this.setState({ errorInfo });
+    console.error('Application error:', error, errorInfo);
     this.props.onError?.(error, errorInfo);
-
-    if (process.env.NODE_ENV !== 'production') {
-      console.error('ErrorBoundary caught an error:', error, errorInfo);
-    }
   }
-
 
   handleRefresh = () => {
     window.location.reload();

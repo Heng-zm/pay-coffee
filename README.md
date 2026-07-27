@@ -1,15 +1,46 @@
-# React frontend
+# PAY COFFEE frontend
 
-This frontend contains only the payment page. The supporter list and the visible backend connection controls are removed.
+React frontend for the PAY COFFEE donation page.
 
-Create `.env.local`:
+## Telegram link thumbnail
 
-```env
-REACT_APP_BACKEND_URL=http://localhost:8000
-REACT_APP_WEBSITE_VISIT_NOTIFY_ENABLED=true
-REACT_APP_WEBSITE_VISIT_ENDPOINT=/api/website/visit
-REACT_APP_VISIT_PUBLIC_KEY_ENDPOINT=/api/website/public-key
-REACT_APP_DEBUG=false
+Telegram reads static Open Graph tags from `public/index.html`; it does not wait for React to render. This project includes:
+
+- `public/telegram-preview.png` — 1200×630 preview containing the QR code.
+- Absolute HTTPS `og:image` and `og:image:secure_url` tags.
+- Matching Twitter/X preview tags.
+- A version query (`?v=20260727`) to make preview updates easier to invalidate.
+
+Deploy both `public/index.html` and `public/telegram-preview.png` together. After deployment, verify these URLs open publicly:
+
+- `https://pay-coffee-topaz.vercel.app/`
+- `https://pay-coffee-topaz.vercel.app/telegram-preview.png?v=20260727`
+
+When changing the preview later, update both the image and the version in `public/index.html`, for example `?v=20260728`.
+
+## Install and test
+
+```bash
+npm install
+npm test -- --watchAll=false
+npm run build
 ```
 
-Visit telemetry is encrypted in the browser with RSA-OAEP + AES-256-GCM before POSTing to FastAPI. No private key or Telegram token belongs in this frontend.
+## Vercel environment
+
+Set `REACT_APP_BACKEND_URL` to the public HTTPS backend URL. Other supported variables are listed in `.env.example`.
+
+Do not place Telegram tokens, Supabase secrets, private encryption keys, administrator keys, or hashing salts in any `REACT_APP_*` variable. React embeds those values into public browser JavaScript.
+
+## Main reliability improvements
+
+- React Strict Mode no longer cancels the website-open notification.
+- Production can use same-origin API paths instead of silently targeting localhost.
+- Cached RSA public keys expire and refresh once after a decryption rejection.
+- Supporter cache entries expire, while stale data remains available as a network fallback.
+- New supporter refreshes abort older requests and reject out-of-order responses.
+- QR images use `object-fit: contain` to avoid cropping the scan boundary.
+- Avatar requests send no page referrer and image failures use React state.
+- Payment clicks have a synchronous duplicate-click guard.
+- Money animation uses fewer deterministic elements and supports older media-query listeners.
+- Timer updates once per second and does not announce every tick to screen readers.

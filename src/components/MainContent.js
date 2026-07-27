@@ -6,6 +6,7 @@ const MainContent = ({ isOnline = true }) => {
   const [handoff, setHandoff] = useState({ active: false, message: '' });
   const statusTimeoutRef = useRef(null);
   const mountedRef = useRef(false);
+  const paymentGuardRef = useRef(false);
 
   const clearStatusTimer = useCallback(() => {
     if (statusTimeoutRef.current) {
@@ -15,15 +16,20 @@ const MainContent = ({ isOnline = true }) => {
   }, []);
 
   const handlePaymentStart = useCallback(({ method } = {}) => {
+    if (paymentGuardRef.current) return;
+
+    paymentGuardRef.current = true;
     clearStatusTimer();
     const bankName = method || 'bank';
-    setHandoff({ active: true, message: `Opening ${bankName} payment app…` });
+    setHandoff({ active: true, message: `Opening the ${bankName} payment link…` });
 
     statusTimeoutRef.current = window.setTimeout(() => {
+      paymentGuardRef.current = false;
       if (!mountedRef.current) return;
+
       setHandoff({
         active: false,
-        message: `Continue and confirm the payment inside ${bankName}.`,
+        message: `Continue in ${bankName} if the app or payment page opened.`,
       });
 
       statusTimeoutRef.current = window.setTimeout(() => {
@@ -36,12 +42,14 @@ const MainContent = ({ isOnline = true }) => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      paymentGuardRef.current = false;
       clearStatusTimer();
     };
   }, [clearStatusTimer]);
 
   useEffect(() => {
     if (!isOnline) {
+      paymentGuardRef.current = false;
       clearStatusTimer();
       setHandoff({ active: false, message: '' });
     }

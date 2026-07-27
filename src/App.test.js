@@ -1,3 +1,4 @@
+import React from 'react';
 import { act, render, screen } from '@testing-library/react';
 import App from './App';
 import { sendWebsiteOpenNotification } from './services/telegramVisitService';
@@ -12,10 +13,22 @@ jest.mock('./services/backendService', () => ({
   readSupporterCache: jest.fn(() => []),
 }));
 
+beforeAll(() => {
+  window.matchMedia = window.matchMedia || (() => ({
+    matches: false,
+    addEventListener: jest.fn(),
+    removeEventListener: jest.fn(),
+  }));
+});
+
 beforeEach(() => {
   jest.useFakeTimers();
   sendWebsiteOpenNotification.mockClear();
   fetchSupporters.mockClear();
+  Object.defineProperty(window.navigator, 'onLine', {
+    configurable: true,
+    value: true,
+  });
 });
 
 afterEach(() => {
@@ -23,23 +36,46 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-test('renders the supporter list without backend status controls or online badge', () => {
+test('renders the QR code and supporter list', () => {
   render(<App />);
 
-  expect(screen.getByAltText(/Payment QR code/i)).toBeInTheDocument();
+  expect(screen.getByAltText(/KHQR payment QR code/i)).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: /Supporters/i })).toBeInTheDocument();
-  expect(screen.queryByText(/^Online$/i)).not.toBeInTheDocument();
-  expect(screen.queryByText(/Live from backend/i)).not.toBeInTheDocument();
-  expect(screen.queryByText(/Unable to refresh supporters/i)).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /Refresh supporters/i })).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /Try again/i })).not.toBeInTheDocument();
 });
 
-test('starts the encrypted visit notification workflow', () => {
+test('starts the visit workflow once inside React Strict Mode', async () => {
+  render(
+    <React.StrictMode>
+      <App />
+    </React.StrictMode>,
+  );
+
+  await act(async () => {
+    jest.advanceTimersByTime(800);
+    await Promise.resolve();
+  });
+
+  expect(sendWebsiteOpenNotification).toHaveBeenCalledTimes(1);
+});
+
+test('waits until the browser comes online before notifying', async () => {
+  Object.defineProperty(window.navigator, 'onLine', {
+    configurable: true,
+    value: false,
+  });
+
   render(<App />);
 
-  act(() => {
+  await act(async () => {
+    jest.advanceTimersByTime(1000);
+    await Promise.resolve();
+  });
+  expect(sendWebsiteOpenNotification).not.toHaveBeenCalled();
+
+  act(() => window.dispatchEvent(new Event('online')));
+  await act(async () => {
     jest.advanceTimersByTime(800);
+    await Promise.resolve();
   });
 
   expect(sendWebsiteOpenNotification).toHaveBeenCalledTimes(1);

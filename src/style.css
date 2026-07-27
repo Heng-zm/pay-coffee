@@ -407,14 +407,17 @@ img {
 
 .qr-code-img {
   height: auto;
-  object-fit: cover;
+  object-fit: contain;
+  image-rendering: auto;
   padding: clamp(10px, 2vw, 14px);
   transition: transform 210ms var(--ease-soft), box-shadow 210ms var(--ease-out);
 }
 
-.qr-code-container:hover .qr-code-img {
-  transform: translate3d(0, -3px, 0) scale(1.01);
-  box-shadow: 0 32px 78px rgba(15, 23, 42, 0.18);
+@media (hover: hover) and (pointer: fine) {
+  .qr-code-container:hover .qr-code-img {
+    transform: translate3d(0, -3px, 0) scale(1.01);
+    box-shadow: 0 32px 78px rgba(15, 23, 42, 0.18);
+  }
 }
 
 .qr-fallback-card {
