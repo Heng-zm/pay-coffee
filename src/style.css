@@ -25,6 +25,8 @@
   --radius-card: 22px;
   --radius-small: 16px;
   --font-main: 'inter-regular', Inter, 'Google Sans', Arial, sans-serif;
+  --font-supporter: 'inter-regular', Inter, 'Google Sans', 'Google Sans Khmer', 'Noto Sans Khmer', Arial, sans-serif;
+  --font-khmer: 'Google Sans Khmer', 'Noto Sans Khmer', 'Khmer OS System', 'Khmer OS', sans-serif;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -408,16 +410,13 @@ img {
 .qr-code-img {
   height: auto;
   object-fit: contain;
-  image-rendering: auto;
   padding: clamp(10px, 2vw, 14px);
   transition: transform 210ms var(--ease-soft), box-shadow 210ms var(--ease-out);
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .qr-code-container:hover .qr-code-img {
-    transform: translate3d(0, -3px, 0) scale(1.01);
-    box-shadow: 0 32px 78px rgba(15, 23, 42, 0.18);
-  }
+.qr-code-container:hover .qr-code-img {
+  transform: translate3d(0, -3px, 0) scale(1.01);
+  box-shadow: 0 32px 78px rgba(15, 23, 42, 0.18);
 }
 
 .qr-fallback-card {
@@ -799,10 +798,27 @@ img {
   min-width: 0;
   position: relative;
   color: var(--text-dark);
+  font-family: var(--font-supporter);
   font-weight: 850;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Google Sans Khmer is available on some Google/Android devices. Noto Sans
+   Khmer is loaded from Google Fonts as the reliable web fallback. */
+.khmer-text {
+  font-family: var(--font-khmer);
+  font-kerning: normal;
+  font-synthesis: none;
+  letter-spacing: 0;
+  line-height: 1.55;
+  text-rendering: optimizeLegibility;
+}
+
+.donor-name.khmer-text,
+.popup-supporter-name.khmer-text {
+  font-weight: 700;
 }
 
 .donation-amount {
@@ -857,6 +873,7 @@ img {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-family: var(--font-supporter);
   font-weight: 850;
 }
 
@@ -1115,6 +1132,10 @@ img {
 
 .donor-item {
   grid-template-columns: auto 32px minmax(0, 1fr) auto;
+}
+
+.supporter-avatar > span {
+  font-family: var(--font-supporter);
 }
 
 .supporter-avatar {
