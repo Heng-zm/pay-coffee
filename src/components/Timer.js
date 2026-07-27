@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 const DEFAULT_SECONDS = 10 * 60 + 53;
 
@@ -17,15 +17,10 @@ const formatSeconds = (totalSeconds) => {
 };
 
 const Timer = ({ initialTime = '10:53', onExpired, paused = false }) => {
-  const initialSeconds = useMemo(() => parseTimeString(initialTime), [initialTime]);
+  const initialSeconds = parseTimeString(initialTime);
   const [secondsLeft, setSecondsLeft] = useState(initialSeconds);
   const secondsRef = useRef(initialSeconds);
   const expiredRef = useRef(false);
-  const onExpiredRef = useRef(onExpired);
-
-  useEffect(() => {
-    onExpiredRef.current = onExpired;
-  }, [onExpired]);
 
   useEffect(() => {
     secondsRef.current = initialSeconds;
@@ -39,32 +34,27 @@ const Timer = ({ initialTime = '10:53', onExpired, paused = false }) => {
     const targetTime = Date.now() + secondsRef.current * 1000;
     const update = () => {
       const remaining = Math.max(0, Math.ceil((targetTime - Date.now()) / 1000));
-      if (remaining === secondsRef.current) return;
-
       secondsRef.current = remaining;
       setSecondsLeft(remaining);
 
       if (remaining === 0 && !expiredRef.current) {
         expiredRef.current = true;
-        onExpiredRef.current?.();
+        onExpired?.();
       }
     };
 
     update();
-    const intervalId = window.setInterval(update, 1000);
+    const intervalId = window.setInterval(update, 250);
     return () => window.clearInterval(intervalId);
-  }, [initialSeconds, paused]);
+  }, [initialSeconds, onExpired, paused]);
 
   const isExpired = secondsLeft <= 0;
 
   return (
-    <>
-      <div className={`timer${isExpired ? ' expired' : ''}`} role="timer" aria-live="off">
-        <span className="timer-icon" aria-hidden="true" />
-        <span id="time-left">{isExpired ? 'Expired' : formatSeconds(secondsLeft)}</span>
-      </div>
-      {isExpired && <span className="sr-only" role="status">Payment timer expired.</span>}
-    </>
+    <div className={`timer${isExpired ? ' expired' : ''}`} role="timer" aria-live="polite" aria-atomic="true">
+      <span className="timer-icon" aria-hidden="true" />
+      <span id="time-left">{isExpired ? 'Expired' : formatSeconds(secondsLeft)}</span>
+    </div>
   );
 };
 

@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import config from '../config/config';
 
-const BankIcon = React.memo(({ src, fallback }) => {
+const BankIcon = React.memo(({ src, fallback, alt }) => {
   const [failed, setFailed] = useState(false);
 
   return (
@@ -10,7 +10,7 @@ const BankIcon = React.memo(({ src, fallback }) => {
         <img
           className="bank-icon"
           src={src}
-          alt=""
+          alt={alt}
           width="30"
           height="30"
           loading="lazy"
@@ -38,6 +38,7 @@ const PaymentButtons = React.memo(({ onPaymentStart, paymentInProgress = false, 
       url: config.payment?.aba?.url || '',
       icon: config.assets?.getImageUrl?.('aba') || '/aba.PNG',
       fallback: 'ABA',
+      alt: 'ABA Bank icon',
     },
     {
       id: 'open-acleda-scanner-btn',
@@ -48,6 +49,7 @@ const PaymentButtons = React.memo(({ onPaymentStart, paymentInProgress = false, 
       url: config.payment?.acleda?.fullUrl || '',
       icon: config.assets?.getImageUrl?.('acleda') || '/acleda.PNG',
       fallback: 'A',
+      alt: 'ACLEDA Bank icon',
     },
     {
       id: 'open-wing-scanner-btn',
@@ -58,6 +60,7 @@ const PaymentButtons = React.memo(({ onPaymentStart, paymentInProgress = false, 
       url: config.payment?.wing?.url || '',
       icon: config.assets?.getImageUrl?.('wing') || '/wing.png',
       fallback: 'W',
+      alt: 'Wing Bank icon',
     },
   ]), []);
 
@@ -70,7 +73,7 @@ const PaymentButtons = React.memo(({ onPaymentStart, paymentInProgress = false, 
 
   const content = useCallback((bank) => (
     <>
-      <BankIcon src={bank.icon} fallback={bank.fallback} />
+      <BankIcon src={bank.icon} fallback={bank.fallback} alt={bank.alt} />
       <span className="bank-button-text">
         <strong>{bank.name}</strong>
         <small>{bank.helper}</small>

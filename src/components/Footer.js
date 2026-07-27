@@ -39,25 +39,20 @@ const getContactItems = () => ([
   },
 ]);
 
-const parseConfiguredUrl = (href) => {
-  if (!href || href === '#') return null;
-
+const isConfiguredLink = (href) => {
+  if (!href || href === '#') return false;
   try {
-    const baseUrl = typeof window !== 'undefined'
-      ? window.location.origin
-      : 'https://example.invalid';
+    const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://example.invalid';
     const url = new URL(href, baseUrl);
-    return ['http:', 'https:', 'mailto:', 'tel:'].includes(url.protocol) ? url : null;
+    return ['http:', 'https:', 'mailto:', 'tel:'].includes(url.protocol);
   } catch (_error) {
-    return null;
+    return false;
   }
 };
 
 const FooterIcon = React.memo(({ item }) => {
   const [imageFailed, setImageFailed] = React.useState(false);
-  const parsedUrl = parseConfiguredUrl(item.href);
-  const enabled = Boolean(parsedUrl);
-  const opensNewTab = parsedUrl && ['http:', 'https:'].includes(parsedUrl.protocol);
+  const enabled = isConfiguredLink(item.href);
   const className = `contact-icon-link ${item.key === 'behance' ? 'behance-link' : ''}${enabled ? '' : ' is-disabled'}`;
 
   const icon = (
@@ -92,8 +87,8 @@ const FooterIcon = React.memo(({ item }) => {
   return (
     <a
       href={item.href}
-      target={opensNewTab ? '_blank' : undefined}
-      rel={opensNewTab ? 'noopener noreferrer' : undefined}
+      target="_blank"
+      rel="noopener noreferrer"
       className={className}
       aria-label={item.label}
       title={item.label}

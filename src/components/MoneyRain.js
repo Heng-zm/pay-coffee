@@ -1,17 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 
 const SYMBOLS = ['$', '៛'];
-const DEFAULT_MONEY_COUNT = 18;
-const TABLET_MONEY_COUNT = 12;
-const MOBILE_MONEY_COUNT = 8;
+const DEFAULT_MONEY_COUNT = 22;
+const TABLET_MONEY_COUNT = 16;
+const MOBILE_MONEY_COUNT = 10;
 
-const createSeededRandom = (seedValue) => {
-  let seed = seedValue >>> 0;
-  return () => {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    return seed / 0x100000000;
-  };
-};
+const randomBetween = (min, max) => Math.random() * (max - min) + min;
+const randomPick = (items) => items[Math.floor(Math.random() * items.length)];
 
 const getAnimationPreference = () => {
   if (typeof window === 'undefined') return { disabled: true, count: 0 };
@@ -27,24 +22,18 @@ const getAnimationPreference = () => {
   return { disabled: false, count: DEFAULT_MONEY_COUNT };
 };
 
-const createMoneyItems = (count) => {
-  const random = createSeededRandom(20260727 + count);
-  const between = (min, max) => random() * (max - min) + min;
-  const pick = (items) => items[Math.floor(random() * items.length)];
-
-  return Array.from({ length: count }, (_, index) => ({
-    id: `money-${index}`,
-    symbol: pick(SYMBOLS),
-    left: `${between(-4, 104).toFixed(2)}%`,
-    size: `${Math.round(between(12, 26))}px`,
-    duration: `${between(13, 26).toFixed(2)}s`,
-    delay: `${between(-26, 0).toFixed(2)}s`,
-    drift: `${Math.round(between(-44, 44))}px`,
-    rotate: `${Math.round(between(-160, 160))}deg`,
-    opacity: between(0.08, 0.22).toFixed(2),
-    blur: `${between(0, 0.5).toFixed(2)}px`,
-  }));
-};
+const createMoneyItems = (count) => Array.from({ length: count }, (_, index) => ({
+  id: `money-${index}`,
+  symbol: randomPick(SYMBOLS),
+  left: `${randomBetween(-4, 104).toFixed(2)}%`,
+  size: `${Math.round(randomBetween(12, 26))}px`,
+  duration: `${randomBetween(13, 26).toFixed(2)}s`,
+  delay: `${randomBetween(-26, 0).toFixed(2)}s`,
+  drift: `${Math.round(randomBetween(-44, 44))}px`,
+  rotate: `${Math.round(randomBetween(-160, 160))}deg`,
+  opacity: randomBetween(0.08, 0.22).toFixed(2),
+  blur: `${randomBetween(0, 0.5).toFixed(2)}px`,
+}));
 
 const MoneyRain = React.memo(() => {
   const [preference, setPreference] = useState(getAnimationPreference);
@@ -56,19 +45,16 @@ const MoneyRain = React.memo(() => {
     const updatePreference = () => setPreference(getAnimationPreference());
     const handleResize = () => {
       window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(updatePreference, 180);
+      resizeTimer = window.setTimeout(updatePreference, 160);
     };
 
-    if (media?.addEventListener) media.addEventListener('change', updatePreference);
-    else media?.addListener?.(updatePreference);
-
-    window.addEventListener('resize', handleResize, { passive: true });
+    media?.addEventListener?.('change', updatePreference);
+    window.addEventListener('resize', handleResize);
     document.addEventListener('visibilitychange', updatePreference);
 
     return () => {
       window.clearTimeout(resizeTimer);
-      if (media?.removeEventListener) media.removeEventListener('change', updatePreference);
-      else media?.removeListener?.(updatePreference);
+      media?.removeEventListener?.('change', updatePreference);
       window.removeEventListener('resize', handleResize);
       document.removeEventListener('visibilitychange', updatePreference);
     };

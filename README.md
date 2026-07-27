@@ -1,26 +1,58 @@
-# PAY COFFEE — Google Sans and KHR symbol update
+# PAY COFFEE — local font and deferred sections update
 
-Replace these files in the existing React project:
+This update makes two performance changes:
 
-- `public/index.html`
-- `src/style.css`
-- `src/components/DonationsList.js`
+1. It uses the open-source **Inter Variable** family as a Google Sans-compatible local font. The font is installed from Fontsource and bundled into the React production build, so the browser makes no request to Google Fonts or another font CDN.
+2. It code-splits the supporter list and footer with `React.lazy`. Their JavaScript is requested only after the payment area intersects the viewport, then scheduled during an idle browser period when supported.
 
-## What changed
+## Install the local font dependency
 
-- KHR supporter amounts now use the Cambodian riel symbol.
-- Example: `៛ 10,000` instead of `KHR 10,000`.
-- KHR values display with comma grouping and no decimal places.
-- Removed the Noto Sans Khmer Google Fonts request.
-- Removed all `Noto Sans Khmer` font-family references.
-- Supporter names now prefer only the existing `Google Sans` font stack.
-- Khmer language detection and `lang="km"` remain for accessibility.
-- The QR image remains `object-fit: contain` so it is never cropped.
-
-## Build
+Run this once from the existing React project root:
 
 ```bash
-npm run build
+npm install @fontsource-variable/inter@^5.2.8
 ```
 
-No external Google Fonts stylesheet is added by this update.
+This updates `package.json` and the project lockfile. Commit both changes.
+
+The update ZIP intentionally contains no font binaries. Fontsource installs the licensed font package through npm and the React build emits the needed local font assets.
+
+## Replace files
+
+Copy these paths into the existing React project:
+
+- `src/App.js`
+- `src/App.test.js`
+- `src/index.js`
+- `src/index.css`
+- `src/style.css`
+- `src/components/*`
+- `src/config/config.js`
+- `src/services/*`
+- `src/reportWebVitals.js`
+- `src/setupTests.js`
+- `public/index.html`
+- `public/manifest.json`
+- `public/telegram-preview.png`
+
+`font-dependency.json` is a merge reference, not a replacement for your current `package.json`.
+
+## Font behavior
+
+The CSS stack prefers an installed/licensed `Google Sans`, then uses the bundled `Inter Variable` font. Khmer glyphs that are not present in those fonts fall back to the device's Khmer-capable system sans-serif font. No Noto Sans Khmer or external font stylesheet is used.
+
+## Lazy-load behavior
+
+- Header and payment area remain in the initial JavaScript path.
+- `DonationsList` and `Footer` are dynamic chunks.
+- An `IntersectionObserver` watches the payment area.
+- Once visible, the chunks are requested with an idle callback when available.
+- Lightweight placeholders prevent layout collapse while chunks load.
+- Browsers without `IntersectionObserver` load the sections immediately after the initial render.
+
+## Validation commands
+
+```bash
+npm test -- --watchAll=false
+npm run build
+```

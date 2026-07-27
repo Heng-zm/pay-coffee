@@ -40,6 +40,34 @@ const formatMoney = (amount, currency = 'USD') => {
   }
 };
 
+const SupporterAvatar = React.memo(({ name, avatarUrl }) => {
+  const [imageFailed, setImageFailed] = useState(false);
+  const initial = String(name || '').trim().charAt(0).toUpperCase() || '?';
+  const showImage = Boolean(avatarUrl) && !imageFailed;
+
+  useEffect(() => {
+    setImageFailed(false);
+  }, [avatarUrl]);
+
+  return (
+    <span className="supporter-avatar" aria-hidden="true">
+      {showImage && (
+        <img
+          src={avatarUrl}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setImageFailed(true)}
+        />
+      )}
+      {!showImage && <span>{initial}</span>}
+    </span>
+  );
+});
+
+SupporterAvatar.displayName = 'SupporterAvatar';
+
 const DonationsList = ({ isOnline = true }) => {
   const initialSupportersRef = useRef(getInitialSupporters());
   const [donations, setDonations] = useState(initialSupportersRef.current);
@@ -47,12 +75,10 @@ const DonationsList = ({ isOnline = true }) => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const mountedRef = useRef(false);
   const hasDataRef = useRef(initialSupportersRef.current.length > 0);
-  const requestInFlightRef = useRef(false);
+  const activeControllerRef = useRef(null);
   const requestIdRef = useRef(0);
 
-  const loadSupporters = useCallback(async ({ signal, silent = false } = {}) => {
-    if (requestInFlightRef.current) return;
-
+  const loadSupporters = useCallback(async ({ silent = false } = {}) => {
     if (!isOnline) {
       if (mountedRef.current) {
         setIsLoading(false);
@@ -61,7 +87,9 @@ const DonationsList = ({ isOnline = true }) => {
       return;
     }
 
-    requestInFlightRef.current = true;
+    activeControllerRef.current?.abort();
+    const controller = new AbortController();
+    activeControllerRef.current = controller;
     const requestId = ++requestIdRef.current;
 
     if (mountedRef.current) {
@@ -70,26 +98,35 @@ const DonationsList = ({ isOnline = true }) => {
     }
 
     try {
-      const rows = await fetchSupporters({ signal, allowCache: false });
-      if (!mountedRef.current || signal?.aborted) return;
+      const rows = await fetchSupporters({ signal: controller.signal, allowCache: false });
+      if (
+        !mountedRef.current
+        || controller.signal.aborted
+        || requestId !== requestIdRef.current
+      ) {
+        return;
+      }
+
       hasDataRef.current = rows.length > 0;
       setDonations(rows);
     } catch (requestError) {
-      if (requestError?.name === 'AbortError' || !mountedRef.current) return;
+      if (
+        requestError?.name === 'AbortError'
+        || !mountedRef.current
+        || requestId !== requestIdRef.current
+      ) {
+        return;
+      }
 
       const cached = readSupporterCache();
       if (cached.length > 0) {
         hasDataRef.current = true;
         setDonations(cached);
       }
-      // Keep refresh failures silent. The supporter list or cached data remains visible.
     } finally {
-      if (requestId === requestIdRef.current) {
-        requestInFlightRef.current = false;
-        if (mountedRef.current && !signal?.aborted) {
-          setIsLoading(false);
-          setIsRefreshing(false);
-        }
+      if (requestId === requestIdRef.current && mountedRef.current) {
+        setIsLoading(false);
+        setIsRefreshing(false);
       }
     }
   }, [isOnline]);
@@ -98,8 +135,7 @@ const DonationsList = ({ isOnline = true }) => {
     if (!config.app?.showSupporters) return undefined;
 
     mountedRef.current = true;
-    const controller = new AbortController();
-    loadSupporters({ signal: controller.signal });
+    loadSupporters();
 
     const refreshMs = Math.max(10000, Number(config.app?.supportersRefreshMs || 60000));
     const intervalId = window.setInterval(() => {
@@ -119,8 +155,8 @@ const DonationsList = ({ isOnline = true }) => {
     return () => {
       mountedRef.current = false;
       requestIdRef.current += 1;
-      requestInFlightRef.current = false;
-      controller.abort();
+      activeControllerRef.current?.abort();
+      activeControllerRef.current = null;
       window.clearInterval(intervalId);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
@@ -186,7 +222,6 @@ const DonationsList = ({ isOnline = true }) => {
             const amount = formatMoney(donation.amount, donation.currency);
             const popupId = `supporter-popup-${donation.id || index}`;
             const key = donation.id || `${donation.name}-${donation.amount}-${index}`;
-            const initial = String(donation.name).trim().charAt(0).toUpperCase() || '?';
             const nameHasKhmer = hasKhmerText(donation.name);
             const nameClassName = `donor-name${nameHasKhmer ? ' khmer-text' : ''}`;
             const popupNameClassName = `popup-supporter-name${nameHasKhmer ? ' khmer-text' : ''}`;
@@ -194,21 +229,7 @@ const DonationsList = ({ isOnline = true }) => {
             return (
               <li key={key} className="donor-item" style={{ '--item-index': index }}>
                 <span className="donor-rank">#{index + 1}</span>
-                <span className="supporter-avatar" aria-hidden="true">
-                  {donation.avatarUrl ? (
-                    <img
-                      src={donation.avatarUrl}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      onError={(event) => {
-                        event.currentTarget.style.display = 'none';
-                        event.currentTarget.nextElementSibling?.removeAttribute('hidden');
-                      }}
-                    />
-                  ) : null}
-                  <span hidden={Boolean(donation.avatarUrl)}>{initial}</span>
-                </span>
+                <SupporterAvatar name={donation.name} avatarUrl={donation.avatarUrl} />
                 <span
                   className={nameClassName}
                   lang={nameHasKhmer ? 'km' : undefined}
@@ -224,7 +245,9 @@ const DonationsList = ({ isOnline = true }) => {
                       >
                         {donation.name}
                       </span>
-                      {donation.message && <span className="popup-supporter-message">{donation.message}</span>}
+                      {donation.message && (
+                        <span className="popup-supporter-message">{donation.message}</span>
+                      )}
                       {donation.paymentMethod && (
                         <span className="popup-supporter-method">Via {donation.paymentMethod}</span>
                       )}

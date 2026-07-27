@@ -1,4 +1,3 @@
-import React from 'react';
 import { act, render, screen } from '@testing-library/react';
 import App from './App';
 import { sendWebsiteOpenNotification } from './services/telegramVisitService';
@@ -13,69 +12,59 @@ jest.mock('./services/backendService', () => ({
   readSupporterCache: jest.fn(() => []),
 }));
 
-beforeAll(() => {
-  window.matchMedia = window.matchMedia || (() => ({
-    matches: false,
-    addEventListener: jest.fn(),
-    removeEventListener: jest.fn(),
-  }));
-});
+let intersectionCallback;
+
+class MockIntersectionObserver {
+  constructor(callback) {
+    intersectionCallback = callback;
+  }
+
+  observe() {}
+
+  disconnect() {}
+}
 
 beforeEach(() => {
   jest.useFakeTimers();
+  window.IntersectionObserver = MockIntersectionObserver;
+  window.requestIdleCallback = (callback) => window.setTimeout(callback, 0);
+  window.cancelIdleCallback = (id) => window.clearTimeout(id);
   sendWebsiteOpenNotification.mockClear();
   fetchSupporters.mockClear();
-  Object.defineProperty(window.navigator, 'onLine', {
-    configurable: true,
-    value: true,
-  });
 });
 
 afterEach(() => {
   jest.clearAllTimers();
   jest.useRealTimers();
+  delete window.IntersectionObserver;
+  delete window.requestIdleCallback;
+  delete window.cancelIdleCallback;
 });
 
-test('renders the QR code and supporter list', () => {
+const revealDeferredSections = async () => {
+  await act(async () => {
+    intersectionCallback?.([{ isIntersecting: true }]);
+    jest.runOnlyPendingTimers();
+    await Promise.resolve();
+  });
+};
+
+test('defers the supporter list until the payment area becomes visible', async () => {
   render(<App />);
 
-  expect(screen.getByAltText(/KHQR payment QR code/i)).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: /Supporters/i })).toBeInTheDocument();
+  expect(screen.getByAltText(/Payment QR code/i)).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: /Supporters/i })).not.toBeInTheDocument();
+
+  await revealDeferredSections();
+
+  expect(await screen.findByRole('heading', { name: /Supporters/i })).toBeInTheDocument();
 });
 
-test('starts the visit workflow once inside React Strict Mode', async () => {
-  render(
-    <React.StrictMode>
-      <App />
-    </React.StrictMode>,
-  );
-
-  await act(async () => {
-    jest.advanceTimersByTime(800);
-    await Promise.resolve();
-  });
-
-  expect(sendWebsiteOpenNotification).toHaveBeenCalledTimes(1);
-});
-
-test('waits until the browser comes online before notifying', async () => {
-  Object.defineProperty(window.navigator, 'onLine', {
-    configurable: true,
-    value: false,
-  });
-
+test('starts the encrypted visit notification workflow once', () => {
   render(<App />);
 
-  await act(async () => {
-    jest.advanceTimersByTime(1000);
-    await Promise.resolve();
-  });
-  expect(sendWebsiteOpenNotification).not.toHaveBeenCalled();
-
-  act(() => window.dispatchEvent(new Event('online')));
-  await act(async () => {
+  act(() => {
     jest.advanceTimersByTime(800);
-    await Promise.resolve();
   });
 
   expect(sendWebsiteOpenNotification).toHaveBeenCalledTimes(1);

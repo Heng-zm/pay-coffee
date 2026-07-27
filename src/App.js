@@ -1,38 +1,67 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import Header from './components/Header';
 import MoneyRain from './components/MoneyRain';
 import MainContent from './components/MainContent';
-import DonationsList from './components/DonationsList';
-import Footer from './components/Footer';
 import { validateConfig } from './config/config';
 import { sendWebsiteOpenNotification } from './services/telegramVisitService';
 import './style.css';
 
+const DonationsList = lazy(() => import('./components/DonationsList'));
+const Footer = lazy(() => import('./components/Footer'));
+
+const scheduleWhenIdle = (callback) => {
+  if (typeof window.requestIdleCallback === 'function') {
+    const idleId = window.requestIdleCallback(callback, { timeout: 1200 });
+    return () => window.cancelIdleCallback?.(idleId);
+  }
+
+  const timeoutId = window.setTimeout(callback, 0);
+  return () => window.clearTimeout(timeoutId);
+};
+
+const SupportersPlaceholder = () => (
+  <section
+    className="deferred-supporters-placeholder"
+    aria-label="Supporters are loading"
+    aria-busy="true"
+  >
+    <div className="deferred-placeholder-heading" />
+    <div className="deferred-placeholder-row" />
+    <div className="deferred-placeholder-row" />
+    <div className="deferred-placeholder-row short" />
+  </section>
+);
+
+const FooterPlaceholder = () => (
+  <div className="deferred-footer-placeholder" aria-hidden="true" />
+);
+
 function App() {
   const notificationStartedRef = useRef(false);
+  const paymentAreaRef = useRef(null);
+  const [loadDeferredSections, setLoadDeferredSections] = useState(false);
   const [isOnline, setIsOnline] = useState(() => (
     typeof navigator !== 'undefined' ? navigator.onLine : true
   ));
-  const [configValid] = useState(() => validateConfig());
+  const [configValid, setConfigValid] = useState(true);
 
   useEffect(() => {
-    if (!configValid || !isOnline || notificationStartedRef.current) {
+    setConfigValid(validateConfig());
+  }, []);
+
+  useEffect(() => {
+    if (!configValid || notificationStartedRef.current) {
       return undefined;
     }
 
     const timer = window.setTimeout(() => {
       if (notificationStartedRef.current) return;
       notificationStartedRef.current = true;
-
-      sendWebsiteOpenNotification().then((sent) => {
-        if (!sent) notificationStartedRef.current = false;
-      }).catch(() => {
-        notificationStartedRef.current = false;
-      });
+      sendWebsiteOpenNotification().catch(() => undefined);
     }, 700);
 
     return () => window.clearTimeout(timer);
-  }, [configValid, isOnline]);
+  }, [configValid]);
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -46,6 +75,42 @@ function App() {
       window.removeEventListener('offline', handleOffline);
     };
   }, []);
+
+  useEffect(() => {
+    if (loadDeferredSections) return undefined;
+
+    const paymentArea = paymentAreaRef.current;
+    let cancelScheduledLoad = null;
+
+    const beginDeferredLoad = () => {
+      cancelScheduledLoad?.();
+      cancelScheduledLoad = scheduleWhenIdle(() => {
+        setLoadDeferredSections(true);
+      });
+    };
+
+    if (!paymentArea || typeof window.IntersectionObserver !== 'function') {
+      beginDeferredLoad();
+      return () => cancelScheduledLoad?.();
+    }
+
+    const observer = new window.IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      beginDeferredLoad();
+    }, {
+      root: null,
+      rootMargin: '180px 0px',
+      threshold: 0.01,
+    });
+
+    observer.observe(paymentArea);
+
+    return () => {
+      observer.disconnect();
+      cancelScheduledLoad?.();
+    };
+  }, [loadDeferredSections]);
 
   return (
     <div
@@ -61,9 +126,25 @@ function App() {
         </div>
       )}
 
-      <MainContent isOnline={isOnline} />
-      <DonationsList isOnline={isOnline} />
-      <Footer />
+      <div className="payment-area-observer" ref={paymentAreaRef}>
+        <MainContent isOnline={isOnline} />
+      </div>
+
+      {loadDeferredSections ? (
+        <>
+          <Suspense fallback={<SupportersPlaceholder />}>
+            <DonationsList isOnline={isOnline} />
+          </Suspense>
+          <Suspense fallback={<FooterPlaceholder />}>
+            <Footer />
+          </Suspense>
+        </>
+      ) : (
+        <>
+          <SupportersPlaceholder />
+          <FooterPlaceholder />
+        </>
+      )}
     </div>
   );
 }
