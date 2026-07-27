@@ -24,9 +24,9 @@
   --radius-page: 26px;
   --radius-card: 22px;
   --radius-small: 16px;
-  --font-main: 'Google Sans', 'Inter Variable', Inter, Arial, sans-serif;
-  --font-supporter: 'Google Sans', 'Inter Variable', Inter, Arial, sans-serif;
-  --font-khmer: 'Google Sans', 'Inter Variable', system-ui, sans-serif;
+  --font-main: 'Google Sans', 'Google Sans Text', Arial, system-ui, sans-serif;
+  --font-supporter: 'Google Sans', 'Google Sans Text', Arial, system-ui, sans-serif;
+  --font-khmer: 'Google Sans', 'Google Sans Text', Arial, system-ui, sans-serif;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
 }

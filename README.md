@@ -1,58 +1,37 @@
-# PAY COFFEE — local font and deferred sections update
+# PAY COFFEE — build-safe local font and deferred sections update
 
-This update makes two performance changes:
-
-1. It uses the open-source **Inter Variable** family as a Google Sans-compatible local font. The font is installed from Fontsource and bundled into the React production build, so the browser makes no request to Google Fonts or another font CDN.
-2. It code-splits the supporter list and footer with `React.lazy`. Their JavaScript is requested only after the payment area intersects the viewport, then scheduled during an idle browser period when supported.
-
-## Install the local font dependency
-
-Run this once from the existing React project root:
-
-```bash
-npm install @fontsource-variable/inter@^5.2.8
-```
-
-This updates `package.json` and the project lockfile. Commit both changes.
-
-The update ZIP intentionally contains no font binaries. Fontsource installs the licensed font package through npm and the React build emits the needed local font assets.
-
-## Replace files
-
-Copy these paths into the existing React project:
-
-- `src/App.js`
-- `src/App.test.js`
-- `src/index.js`
-- `src/index.css`
-- `src/style.css`
-- `src/components/*`
-- `src/config/config.js`
-- `src/services/*`
-- `src/reportWebVitals.js`
-- `src/setupTests.js`
-- `public/index.html`
-- `public/manifest.json`
-- `public/telegram-preview.png`
-
-`font-dependency.json` is a merge reference, not a replacement for your current `package.json`.
+This version removes the unresolved `@fontsource-variable/inter/wght.css` import that caused the Vercel production build to fail.
 
 ## Font behavior
 
-The CSS stack prefers an installed/licensed `Google Sans`, then uses the bundled `Inter Variable` font. Khmer glyphs that are not present in those fonts fall back to the device's Khmer-capable system sans-serif font. No Noto Sans Khmer or external font stylesheet is used.
+No font npm package or external Google Fonts request is required.
 
-## Lazy-load behavior
+The application uses this build-safe stack:
 
-- Header and payment area remain in the initial JavaScript path.
-- `DonationsList` and `Footer` are dynamic chunks.
-- An `IntersectionObserver` watches the payment area.
-- Once visible, the chunks are requested with an idle callback when available.
-- Lightweight placeholders prevent layout collapse while chunks load.
-- Browsers without `IntersectionObserver` load the sections immediately after the initial render.
+```css
+font-family: 'Google Sans', 'Google Sans Text', Arial, system-ui, sans-serif;
+```
 
-## Validation commands
+- Google Sans is used when it is already installed or supplied by the deployment environment.
+- Arial/system UI is the fallback when Google Sans is unavailable.
+- No proprietary Google Sans font file is redistributed by this update.
+- No `@fontsource-variable/inter` dependency is needed.
+
+Remove this dependency from `package.json` if it was added only for the previous update:
 
 ```bash
-npm test -- --watchAll=false
+npm uninstall @fontsource-variable/inter
+```
+
+## Build
+
+```bash
+npm install
 npm run build
 ```
+
+The Node `fs.F_OK` deprecation and old Browserslist database messages are warnings; they do not fail compilation. The missing font module was the actual build blocker.
+
+## Deferred sections
+
+The supporter list and footer remain code-split with `React.lazy` and load after the payment area becomes visible.

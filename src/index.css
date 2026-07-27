@@ -1,6 +1,6 @@
 body {
   margin: 0;
-  font-family: 'inter-regular', Inter, 'Google Sans', Arial, sans-serif;
+  font-family: 'Google Sans', 'Google Sans Text', Arial, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
