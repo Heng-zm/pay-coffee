@@ -2653,3 +2653,252 @@ html[data-theme-preference='system'] {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* ==========================================================
+   v3.6.8 liquid glass background refresh
+   ========================================================== */
+
+body {
+  position: relative;
+  background:
+    radial-gradient(circle at 12% 10%, rgba(255, 255, 255, 0.88), transparent 16rem),
+    radial-gradient(circle at 86% 12%, rgba(126, 196, 255, 0.24), transparent 20rem),
+    radial-gradient(circle at 18% 86%, rgba(255, 119, 164, 0.18), transparent 22rem),
+    radial-gradient(circle at 88% 82%, rgba(95, 214, 185, 0.20), transparent 22rem),
+    linear-gradient(180deg, #fbfdff 0%, #eef4fb 54%, #e7eff8 100%);
+}
+
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 42% 58% 63% 37% / 38% 40% 60% 62%;
+  filter: blur(22px);
+  opacity: 0.95;
+  animation: liquidGlassFloat 20s ease-in-out infinite alternate;
+}
+
+body::before {
+  top: 6%;
+  left: -6%;
+  width: min(38vw, 400px);
+  height: min(38vw, 400px);
+  background:
+    radial-gradient(circle at 28% 28%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.34) 34%, rgba(123, 193, 255, 0.22) 58%, rgba(123, 193, 255, 0.00) 78%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.24), rgba(112, 193, 255, 0.14));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    inset 0 -14px 30px rgba(110, 177, 255, 0.12),
+    0 24px 80px rgba(96, 166, 255, 0.20);
+}
+
+body::after {
+  right: -8%;
+  bottom: 2%;
+  width: min(42vw, 450px);
+  height: min(42vw, 450px);
+  background:
+    radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.28) 34%, rgba(111, 237, 206, 0.20) 58%, rgba(111, 237, 206, 0.00) 78%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.20), rgba(115, 238, 207, 0.16));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -14px 30px rgba(118, 233, 203, 0.11),
+    0 22px 80px rgba(83, 206, 176, 0.18);
+  animation-duration: 24s;
+  animation-direction: alternate-reverse;
+}
+
+@keyframes liquidGlassFloat {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(14px, -10px, 0) scale(1.04) rotate(5deg);
+  }
+  100% {
+    transform: translate3d(-12px, 14px, 0) scale(0.98) rotate(-6deg);
+  }
+}
+
+.container,
+.payment-panel,
+.donations-list-section,
+.footer-social,
+.celebration-popup,
+.bank-launcher-drawer,
+.deferred-supporters-placeholder,
+.error-boundary {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.56), rgba(255, 255, 255, 0.30));
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  box-shadow:
+    0 24px 60px rgba(15, 23, 42, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.82),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.26);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  backdrop-filter: blur(22px) saturate(140%);
+}
+
+.container::before,
+.payment-panel::before,
+.donations-list-section::before,
+.footer-social::before,
+.bank-launcher-drawer::before,
+.celebration-popup::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.08) 28%, rgba(255, 255, 255, 0.00) 42%),
+    radial-gradient(circle at 16% 0%, rgba(255, 255, 255, 0.34), transparent 26%),
+    radial-gradient(circle at 100% 100%, rgba(255, 255, 255, 0.18), transparent 24%);
+}
+
+.container > *,
+.payment-panel > *,
+.donations-list-section > *,
+.footer-social > *,
+.bank-launcher-drawer > *,
+.celebration-popup > * {
+  position: relative;
+  z-index: 1;
+}
+
+.header-khqr-logo,
+.supporter-stats,
+.supporter-popup,
+.contact-icon-link,
+.bank-icon-wrap,
+.donor-rank,
+.qr-fallback-card,
+.bank-drawer-icon {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.44));
+  border: 1px solid rgba(255, 255, 255, 0.48);
+  box-shadow:
+    0 10px 28px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  backdrop-filter: blur(14px) saturate(135%);
+}
+
+.qr-code-container {
+  isolation: isolate;
+}
+
+.qr-glow {
+  inset: 6%;
+  border-radius: 36px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.50), rgba(225, 10, 23, 0.12), rgba(0, 60, 113, 0.08), transparent 72%);
+  filter: blur(26px);
+  opacity: 0.72;
+}
+
+[data-theme='dark'] body {
+  background:
+    radial-gradient(circle at 14% 12%, rgba(255, 255, 255, 0.09), transparent 15rem),
+    radial-gradient(circle at 84% 10%, rgba(86, 159, 255, 0.20), transparent 19rem),
+    radial-gradient(circle at 18% 84%, rgba(255, 102, 189, 0.12), transparent 21rem),
+    radial-gradient(circle at 88% 82%, rgba(72, 225, 197, 0.16), transparent 22rem),
+    linear-gradient(180deg, #08111b 0%, #09131f 52%, #06101a 100%);
+}
+
+[data-theme='dark'] body::before {
+  background:
+    radial-gradient(circle at 28% 28%, rgba(255, 255, 255, 0.20), rgba(255, 255, 255, 0.08) 34%, rgba(112, 177, 255, 0.22) 58%, rgba(112, 177, 255, 0.00) 78%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.06), rgba(111, 178, 255, 0.18));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -14px 30px rgba(110, 177, 255, 0.14),
+    0 24px 80px rgba(31, 89, 173, 0.24);
+}
+
+[data-theme='dark'] body::after {
+  background:
+    radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06) 34%, rgba(96, 236, 207, 0.18) 58%, rgba(96, 236, 207, 0.00) 78%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(96, 236, 207, 0.16));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -14px 30px rgba(96, 236, 207, 0.10),
+    0 22px 80px rgba(27, 152, 129, 0.22);
+}
+
+[data-theme='dark'] .container,
+[data-theme='dark'] .payment-panel,
+[data-theme='dark'] .donations-list-section,
+[data-theme='dark'] .footer-social,
+[data-theme='dark'] .celebration-popup,
+[data-theme='dark'] .bank-launcher-drawer,
+[data-theme='dark'] .deferred-supporters-placeholder,
+[data-theme='dark'] .error-boundary {
+  background: linear-gradient(180deg, rgba(17, 23, 34, 0.56), rgba(17, 23, 34, 0.28));
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+}
+
+[data-theme='dark'] .container::before,
+[data-theme='dark'] .payment-panel::before,
+[data-theme='dark'] .donations-list-section::before,
+[data-theme='dark'] .footer-social::before,
+[data-theme='dark'] .bank-launcher-drawer::before,
+[data-theme='dark'] .celebration-popup::before {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.03) 30%, rgba(255, 255, 255, 0.00) 48%),
+    radial-gradient(circle at 18% 0%, rgba(255, 255, 255, 0.10), transparent 22%),
+    radial-gradient(circle at 100% 100%, rgba(255, 255, 255, 0.05), transparent 22%);
+}
+
+[data-theme='dark'] .header-khqr-logo,
+[data-theme='dark'] .supporter-stats,
+[data-theme='dark'] .supporter-popup,
+[data-theme='dark'] .contact-icon-link,
+[data-theme='dark'] .bank-icon-wrap,
+[data-theme='dark'] .donor-rank,
+[data-theme='dark'] .bank-drawer-icon {
+  background: linear-gradient(180deg, rgba(27, 36, 50, 0.74), rgba(27, 36, 50, 0.42));
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+
+@media (max-width: 960px) {
+  body::before {
+    top: 2%;
+    left: -12%;
+    width: min(46vw, 320px);
+    height: min(46vw, 320px);
+  }
+
+  body::after {
+    right: -16%;
+    bottom: 8%;
+    width: min(50vw, 340px);
+    height: min(50vw, 340px);
+  }
+}
+
+@media (max-width: 700px) {
+  .container,
+  .payment-panel,
+  .donations-list-section,
+  .footer-social,
+  .celebration-popup,
+  .bank-launcher-drawer {
+    -webkit-backdrop-filter: blur(18px) saturate(132%);
+    backdrop-filter: blur(18px) saturate(132%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after {
+    animation: none !important;
+  }
+}
