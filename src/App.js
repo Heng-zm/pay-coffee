@@ -38,16 +38,12 @@ const FooterPlaceholder = () => (
 
 function App() {
   const notificationStartedRef = useRef(false);
-  const paymentAreaRef = useRef(null);
+  const deferredSectionsRef = useRef(null);
   const [loadDeferredSections, setLoadDeferredSections] = useState(false);
   const [isOnline, setIsOnline] = useState(() => (
     typeof navigator !== 'undefined' ? navigator.onLine : true
   ));
-  const [configValid, setConfigValid] = useState(true);
-
-  useEffect(() => {
-    setConfigValid(validateConfig());
-  }, []);
+  const [configValid] = useState(() => validateConfig());
 
   useEffect(() => {
     if (!configValid || notificationStartedRef.current) {
@@ -79,7 +75,7 @@ function App() {
   useEffect(() => {
     if (loadDeferredSections) return undefined;
 
-    const paymentArea = paymentAreaRef.current;
+    const deferredSections = deferredSectionsRef.current;
     let cancelScheduledLoad = null;
 
     const beginDeferredLoad = () => {
@@ -89,22 +85,23 @@ function App() {
       });
     };
 
-    if (!paymentArea || typeof window.IntersectionObserver !== 'function') {
+    if (!deferredSections || typeof window.IntersectionObserver !== 'function') {
       beginDeferredLoad();
       return () => cancelScheduledLoad?.();
     }
 
     const observer = new window.IntersectionObserver((entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return;
+
       observer.disconnect();
       beginDeferredLoad();
     }, {
       root: null,
-      rootMargin: '180px 0px',
+      rootMargin: '240px 0px',
       threshold: 0.01,
     });
 
-    observer.observe(paymentArea);
+    observer.observe(deferredSections);
 
     return () => {
       observer.disconnect();
@@ -126,24 +123,26 @@ function App() {
         </div>
       )}
 
-      <div className="payment-area-observer" ref={paymentAreaRef}>
+      <div className="payment-area-observer">
         <MainContent isOnline={isOnline} />
       </div>
 
-      {loadDeferredSections ? (
-        <>
+      <div className="deferred-supporters-slot" ref={deferredSectionsRef}>
+        {loadDeferredSections ? (
           <Suspense fallback={<SupportersPlaceholder />}>
             <DonationsList isOnline={isOnline} />
           </Suspense>
-          <Suspense fallback={<FooterPlaceholder />}>
-            <Footer />
-          </Suspense>
-        </>
-      ) : (
-        <>
+        ) : (
           <SupportersPlaceholder />
-          <FooterPlaceholder />
-        </>
+        )}
+      </div>
+
+      {loadDeferredSections ? (
+        <Suspense fallback={<FooterPlaceholder />}>
+          <Footer />
+        </Suspense>
+      ) : (
+        <FooterPlaceholder />
       )}
     </div>
   );

@@ -3,21 +3,55 @@ import config from '../config/config';
 import { fetchSupporters, readSupporterCache } from '../services/backendService';
 
 const KHMER_TEXT_PATTERN = /[\u1780-\u17FF\u19E0-\u19FF]/u;
+const DEFAULT_REFRESH_MS = 60000;
+const MIN_REFRESH_MS = 10000;
+const DEFAULT_MAX_SUPPORTERS = 100;
 
 const hasKhmerText = (value) => KHMER_TEXT_PATTERN.test(String(value || ''));
 
+const normalizeCurrency = (currency) => {
+  const normalized = String(currency || 'USD').trim().toUpperCase();
+  return /^[A-Z]{3}$/.test(normalized) ? normalized : 'USD';
+};
+
+const safeReadSupporterCache = () => {
+  try {
+    const cached = readSupporterCache();
+    return Array.isArray(cached) ? cached : [];
+  } catch (_error) {
+    return [];
+  }
+};
+
 const getInitialSupporters = () => {
-  const cached = readSupporterCache();
+  if (!config.app?.showSupporters) return [];
+
+  const cached = safeReadSupporterCache();
   if (cached.length > 0) return cached;
+
   return Array.isArray(config.app?.supporters) ? config.app.supporters : [];
 };
 
+const getRefreshIntervalMs = () => {
+  const configuredValue = Number(config.app?.supportersRefreshMs);
+  if (!Number.isFinite(configuredValue)) return DEFAULT_REFRESH_MS;
+
+  return Math.max(MIN_REFRESH_MS, Math.floor(configuredValue));
+};
+
+const getMaxSupporters = () => {
+  const configuredValue = Number(config.app?.maxSupporters);
+  if (!Number.isFinite(configuredValue) || configuredValue <= 0) {
+    return DEFAULT_MAX_SUPPORTERS;
+  }
+
+  return Math.floor(configuredValue);
+};
+
 const formatMoney = (amount, currency = 'USD') => {
-  const parsedAmount = Number(amount || 0);
+  const parsedAmount = Number(amount);
   const safeAmount = Number.isFinite(parsedAmount) ? parsedAmount : 0;
-  const safeCurrency = /^[A-Z]{3}$/.test(String(currency || '').toUpperCase())
-    ? String(currency).toUpperCase()
-    : 'USD';
+  const safeCurrency = normalizeCurrency(currency);
 
   if (safeCurrency === 'KHR') {
     const formattedRiel = new Intl.NumberFormat('en-US', {
@@ -69,12 +103,11 @@ const SupporterAvatar = React.memo(({ name, avatarUrl }) => {
 SupporterAvatar.displayName = 'SupporterAvatar';
 
 const DonationsList = ({ isOnline = true }) => {
-  const initialSupportersRef = useRef(getInitialSupporters());
-  const [donations, setDonations] = useState(initialSupportersRef.current);
-  const [isLoading, setIsLoading] = useState(initialSupportersRef.current.length === 0);
+  const [donations, setDonations] = useState(getInitialSupporters);
+  const [isLoading, setIsLoading] = useState(() => donations.length === 0);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const mountedRef = useRef(false);
-  const hasDataRef = useRef(initialSupportersRef.current.length > 0);
+  const hasDataRef = useRef(donations.length > 0);
   const activeControllerRef = useRef(null);
   const requestIdRef = useRef(0);
 
@@ -98,7 +131,11 @@ const DonationsList = ({ isOnline = true }) => {
     }
 
     try {
-      const rows = await fetchSupporters({ signal: controller.signal, allowCache: false });
+      const response = await fetchSupporters({
+        signal: controller.signal,
+        allowCache: false,
+      });
+
       if (
         !mountedRef.current
         || controller.signal.aborted
@@ -107,8 +144,12 @@ const DonationsList = ({ isOnline = true }) => {
         return;
       }
 
-      hasDataRef.current = rows.length > 0;
-      setDonations(rows);
+      if (!Array.isArray(response)) {
+        throw new TypeError('Supporter API returned an invalid payload.');
+      }
+
+      hasDataRef.current = response.length > 0;
+      setDonations(response);
     } catch (requestError) {
       if (
         requestError?.name === 'AbortError'
@@ -118,7 +159,7 @@ const DonationsList = ({ isOnline = true }) => {
         return;
       }
 
-      const cached = readSupporterCache();
+      const cached = safeReadSupporterCache();
       if (cached.length > 0) {
         hasDataRef.current = true;
         setDonations(cached);
@@ -137,12 +178,11 @@ const DonationsList = ({ isOnline = true }) => {
     mountedRef.current = true;
     loadSupporters();
 
-    const refreshMs = Math.max(10000, Number(config.app?.supportersRefreshMs || 60000));
     const intervalId = window.setInterval(() => {
       if (document.visibilityState === 'visible' && navigator.onLine) {
         loadSupporters({ silent: true });
       }
-    }, refreshMs);
+    }, getRefreshIntervalMs());
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible' && navigator.onLine) {
@@ -162,28 +202,63 @@ const DonationsList = ({ isOnline = true }) => {
     };
   }, [loadSupporters]);
 
-  const sortedDonations = useMemo(() => (
-    [...donations]
-      .filter((item) => item?.name && Number(item.amount) > 0)
-      .sort((a, b) => Number(b.amount || 0) - Number(a.amount || 0))
-      .slice(0, config.app?.maxSupporters || 100)
+  const validDonations = useMemo(() => (
+    donations.reduce((items, item) => {
+      if (!item || typeof item !== 'object') return items;
+
+      const name = String(item.name || '').trim();
+      const amount = Number(item.amount);
+      if (!name || !Number.isFinite(amount) || amount <= 0) return items;
+
+      items.push({
+        ...item,
+        name,
+        amount,
+        currency: normalizeCurrency(item.currency),
+      });
+
+      return items;
+    }, [])
   ), [donations]);
+
+  const currencyCount = useMemo(() => (
+    new Set(validDonations.map((donation) => donation.currency)).size
+  ), [validDonations]);
+
+  const displayedDonations = useMemo(() => {
+    const ranked = [...validDonations];
+
+    // Raw amounts are comparable only when every item uses the same currency.
+    // For mixed currencies, preserve the backend order instead of presenting
+    // a misleading cross-currency ranking.
+    if (currencyCount <= 1) {
+      ranked.sort((a, b) => b.amount - a.amount);
+    }
+
+    return ranked.slice(0, getMaxSupporters());
+  }, [currencyCount, validDonations]);
 
   const totalsByCurrency = useMemo(() => {
     const totals = new Map();
-    sortedDonations.forEach((donation) => {
-      const currency = String(donation.currency || 'USD').toUpperCase();
-      totals.set(currency, (totals.get(currency) || 0) + Number(donation.amount || 0));
+
+    validDonations.forEach((donation) => {
+      totals.set(
+        donation.currency,
+        (totals.get(donation.currency) || 0) + donation.amount,
+      );
     });
+
     return totals;
-  }, [sortedDonations]);
+  }, [validDonations]);
 
   const totalLabel = useMemo(() => {
     if (totalsByCurrency.size === 0) return formatMoney(0, 'USD');
+
     if (totalsByCurrency.size === 1) {
       const [[currency, total]] = totalsByCurrency.entries();
       return formatMoney(total, currency);
     }
+
     return `${totalsByCurrency.size} currencies`;
   }, [totalsByCurrency]);
 
@@ -201,24 +276,27 @@ const DonationsList = ({ isOnline = true }) => {
           <span className="section-kicker">Community</span>
           <h2 id="supporters-title" className="donations-list-title">SUPPORTERS</h2>
         </div>
-        <div className="supporter-stats" aria-label="Supporter summary">
-          <strong>{sortedDonations.length}</strong>
+        <div
+          className="supporter-stats"
+          aria-label={`Supporter summary: ${validDonations.length} supporters, ${totalLabel}`}
+        >
+          <strong>{validDonations.length}</strong>
           <span>{totalLabel}</span>
         </div>
       </div>
 
-      {isLoading && sortedDonations.length === 0 ? (
+      {isLoading && displayedDonations.length === 0 ? (
         <div className="supporters-loading" role="status" aria-live="polite">
           <span className="spinner" aria-hidden="true" />
           <span className="sr-only">Loading supporters</span>
         </div>
-      ) : sortedDonations.length === 0 ? (
+      ) : displayedDonations.length === 0 ? (
         <p id="no-donations-message" className="no-donations-message">
           No supporters yet. Be the first!
         </p>
       ) : (
         <ul id="donors-list" className="donors-list">
-          {sortedDonations.map((donation, index) => {
+          {displayedDonations.map((donation, index) => {
             const amount = formatMoney(donation.amount, donation.currency);
             const popupId = `supporter-popup-${donation.id || index}`;
             const key = donation.id || `${donation.name}-${donation.amount}-${index}`;

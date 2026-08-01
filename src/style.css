@@ -1267,7 +1267,8 @@ img {
     padding-right: 110px;
   }
 
-  .donations-list-section {
+  .donations-list-section,
+  .deferred-supporters-slot {
     align-self: stretch;
   }
 
@@ -1495,8 +1496,19 @@ img {
   grid-area: auto;
 }
 
-.deferred-supporters-placeholder {
+.deferred-supporters-slot {
   grid-area: supporters;
+  min-width: 0;
+  align-self: start;
+}
+
+.deferred-supporters-slot > .donations-list-section,
+.deferred-supporters-slot > .deferred-supporters-placeholder {
+  width: 100%;
+  grid-area: auto;
+}
+
+.deferred-supporters-placeholder {
   align-self: start;
   min-height: 176px;
   padding: 16px;

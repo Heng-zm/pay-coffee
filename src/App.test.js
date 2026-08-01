@@ -3,6 +3,28 @@ import App from './App';
 import { sendWebsiteOpenNotification } from './services/telegramVisitService';
 import { fetchSupporters } from './services/backendService';
 
+jest.mock('./config/config', () => ({
+  __esModule: true,
+  default: {
+    app: {
+      showSupporters: true,
+      supporters: [],
+      supportersRefreshMs: 60000,
+      maxSupporters: 100,
+    },
+    assets: {
+      getImageUrl: (key) => (key === 'qr' ? '/qr.png' : ''),
+    },
+    payment: {
+      aba: { url: '' },
+      acleda: { fullUrl: '' },
+      wing: { url: '' },
+    },
+    social: {},
+  },
+  validateConfig: jest.fn(() => true),
+}));
+
 jest.mock('./services/telegramVisitService', () => ({
   sendWebsiteOpenNotification: jest.fn(() => Promise.resolve(true)),
 }));
@@ -13,13 +35,16 @@ jest.mock('./services/backendService', () => ({
 }));
 
 let intersectionCallback;
+let observedElement;
 
 class MockIntersectionObserver {
   constructor(callback) {
     intersectionCallback = callback;
   }
 
-  observe() {}
+  observe(element) {
+    observedElement = element;
+  }
 
   disconnect() {}
 }
@@ -29,6 +54,8 @@ beforeEach(() => {
   window.IntersectionObserver = MockIntersectionObserver;
   window.requestIdleCallback = (callback) => window.setTimeout(callback, 0);
   window.cancelIdleCallback = (id) => window.clearTimeout(id);
+  intersectionCallback = undefined;
+  observedElement = undefined;
   sendWebsiteOpenNotification.mockClear();
   fetchSupporters.mockClear();
 });
@@ -44,16 +71,17 @@ afterEach(() => {
 const revealDeferredSections = async () => {
   await act(async () => {
     intersectionCallback?.([{ isIntersecting: true }]);
-    jest.runOnlyPendingTimers();
+    jest.advanceTimersByTime(0);
     await Promise.resolve();
   });
 };
 
-test('defers the supporter list until the payment area becomes visible', async () => {
+test('observes the supporter slot instead of the already-visible payment area', async () => {
   render(<App />);
 
-  expect(screen.getByAltText(/Payment QR code/i)).toBeInTheDocument();
+  expect(screen.getByAltText(/KHQR payment QR code/i)).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: /Supporters/i })).not.toBeInTheDocument();
+  expect(observedElement).toHaveClass('deferred-supporters-slot');
 
   await revealDeferredSections();
 
