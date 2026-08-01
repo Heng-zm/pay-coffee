@@ -2984,3 +2984,46 @@ body::after {
     border-radius: 10px;
   }
 }
+
+
+/* ==========================================================
+   v3.7.0 foreground money / snow particles
+   ========================================================== */
+
+.container-particle-overlay.money-rain,
+.container-particle-overlay.particle-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.container-particle-overlay .money-flake,
+.container-particle-overlay .snowflake {
+  opacity: 0;
+}
+
+.container-particle-overlay .money-flake {
+  filter: drop-shadow(0 3px 10px rgba(34, 197, 94, 0.10));
+}
+
+.container-particle-overlay .snowflake {
+  filter: drop-shadow(0 2px 8px rgba(255, 255, 255, 0.18));
+}
+
+.container > .header,
+.container > .config-warning,
+.container > .payment-area-observer,
+.container > .deferred-supporters-slot,
+.container > .footer-social,
+.container > .deferred-footer-placeholder {
+  position: relative;
+  z-index: 4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .container-particle-overlay.money-rain {
+    display: none !important;
+  }
+}

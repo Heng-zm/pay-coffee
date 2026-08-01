@@ -157,15 +157,16 @@ function App() {
 
   return (
     <>
-      <MoneyRain
-        theme={appearance.animationTheme}
-        paused={celebration.open}
-      />
-
       <div
         className={`container${!isOnline ? ' offline' : ''}${!configValid ? ' config-invalid' : ''}`}
         id="payment-container"
       >
+        <MoneyRain
+          theme={appearance.animationTheme}
+          paused={celebration.open}
+          className="container-particle-overlay"
+        />
+
         <Header />
 
         {!configValid && (

@@ -57,7 +57,7 @@ const createSnowItems = (count) => Array.from({ length: count }, (_, index) => (
   opacity: randomBetween(0.22, 0.56).toFixed(2),
 }));
 
-const MoneyRain = React.memo(({ theme = 'money', paused = false }) => {
+const MoneyRain = React.memo(({ theme = 'money', paused = false, className = '' }) => {
   const [preference, setPreference] = useState(() => getAnimationPreference(theme, paused));
 
   useEffect(() => {
@@ -93,7 +93,7 @@ const MoneyRain = React.memo(({ theme = 'money', paused = false }) => {
   if (preference.disabled || items.length === 0) return null;
 
   return (
-    <div className={`money-rain particle-layer ${theme}-particle-layer`} aria-hidden="true">
+    <div className={`money-rain particle-layer ${theme}-particle-layer ${className}`.trim()} aria-hidden="true">
       {items.map((item) => (
         <span
           key={item.id}
