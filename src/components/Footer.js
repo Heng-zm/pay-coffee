@@ -79,24 +79,26 @@ const FooterIcon = React.memo(({ item }) => {
       aria-label={item.label}
       title={item.label}
     >
-      {!imageFailed && item.icon ? (
-        <img
-          src={item.icon}
-          alt=""
-          aria-hidden="true"
-          className="contact-icon-img"
-          loading="lazy"
-          decoding="async"
-          width="22"
-          height="22"
-          draggable="false"
-          onError={() => setImageFailed(true)}
-        />
-      ) : (
-        <span className="contact-icon-fallback" aria-hidden="true">
-          {item.fallback}
-        </span>
-      )}
+      <span className="contact-icon-inner" aria-hidden="true">
+        {!imageFailed && item.icon ? (
+          <img
+            src={item.icon}
+            alt=""
+            aria-hidden="true"
+            className="contact-icon-img"
+            loading="lazy"
+            decoding="async"
+            width="24"
+            height="24"
+            draggable="false"
+            onError={() => setImageFailed(true)}
+          />
+        ) : (
+          <span className="contact-icon-fallback" aria-hidden="true">
+            {item.fallback}
+          </span>
+        )}
+      </span>
       <span className="contact-icon-tooltip" aria-hidden="true">
         {item.label}
       </span>

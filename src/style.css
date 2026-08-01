@@ -2902,3 +2902,85 @@ body::after {
     animation: none !important;
   }
 }
+
+
+/* ==========================================================
+   v3.6.9 footer radius and icon fit fix
+   ========================================================== */
+
+.footer-social {
+  border-radius: 24px;
+  overflow: hidden;
+  padding: 18px 16px 14px;
+}
+
+.footer-links {
+  gap: 12px;
+}
+
+.contact-icon-link {
+  width: 50px;
+  height: 50px;
+  flex: 0 0 50px;
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.contact-icon-inner {
+  width: 30px;
+  height: 30px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.contact-icon-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  object-position: center;
+  border-radius: 12px;
+}
+
+.contact-icon-fallback {
+  min-width: 100%;
+  min-height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 950;
+}
+
+[data-theme='dark'] .contact-icon-inner {
+  background: rgba(27, 36, 50, 0.92);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+
+@media (max-width: 700px) {
+  .footer-social {
+    border-radius: 22px;
+    padding: 18px 12px 14px;
+  }
+
+  .footer-links {
+    gap: 10px;
+  }
+
+  .contact-icon-link {
+    width: 46px;
+    height: 46px;
+    flex-basis: 46px;
+    border-radius: 16px;
+  }
+
+  .contact-icon-inner {
+    width: 28px;
+    height: 28px;
+    border-radius: 10px;
+  }
+}
