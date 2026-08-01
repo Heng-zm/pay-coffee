@@ -1,7 +1,9 @@
-import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import Header from './components/Header';
 import MoneyRain from './components/MoneyRain';
 import MainContent from './components/MainContent';
+import CelebrationPopup from './components/CelebrationPopup';
+import useAppearance from './hooks/useAppearance';
 import { validateConfig } from './config/config';
 import { sendWebsiteOpenNotification } from './services/telegramVisitService';
 import './style.css';
@@ -26,9 +28,30 @@ const SupportersPlaceholder = () => (
     aria-busy="true"
   >
     <div className="deferred-placeholder-heading" />
-    <div className="deferred-placeholder-row" />
-    <div className="deferred-placeholder-row" />
-    <div className="deferred-placeholder-row short" />
+    <div className="supporter-skeleton-row">
+      <span className="supporter-skeleton-avatar" />
+      <span className="supporter-skeleton-copy">
+        <span />
+        <span />
+      </span>
+      <span className="supporter-skeleton-amount" />
+    </div>
+    <div className="supporter-skeleton-row">
+      <span className="supporter-skeleton-avatar" />
+      <span className="supporter-skeleton-copy">
+        <span />
+        <span />
+      </span>
+      <span className="supporter-skeleton-amount" />
+    </div>
+    <div className="supporter-skeleton-row">
+      <span className="supporter-skeleton-avatar" />
+      <span className="supporter-skeleton-copy">
+        <span />
+        <span />
+      </span>
+      <span className="supporter-skeleton-amount" />
+    </div>
   </section>
 );
 
@@ -44,6 +67,30 @@ function App() {
     typeof navigator !== 'undefined' ? navigator.onLine : true
   ));
   const [configValid] = useState(() => validateConfig());
+  const [celebration, setCelebration] = useState({
+    open: false,
+    title: 'Thank you so much!',
+    message: 'Your support means a lot to OZO. DESIGNER.',
+  });
+  const appearance = useAppearance();
+
+  const openCelebration = useCallback((detail = {}) => {
+    setCelebration({
+      open: true,
+      title: detail.title || 'Thank you so much!',
+      message: detail.message || 'Your support means a lot to OZO. DESIGNER.',
+    });
+  }, []);
+
+  const closeCelebration = useCallback(() => {
+    setCelebration((current) => ({ ...current, open: false }));
+  }, []);
+
+  useEffect(() => {
+    const handleCelebration = (event) => openCelebration(event.detail || {});
+    window.addEventListener('ozo:celebrate', handleCelebration);
+    return () => window.removeEventListener('ozo:celebrate', handleCelebration);
+  }, [openCelebration]);
 
   useEffect(() => {
     if (!configValid || notificationStartedRef.current) {
@@ -92,7 +139,6 @@ function App() {
 
     const observer = new window.IntersectionObserver((entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return;
-
       observer.disconnect();
       beginDeferredLoad();
     }, {
@@ -110,41 +156,54 @@ function App() {
   }, [loadDeferredSections]);
 
   return (
-    <div
-      className={`container${!isOnline ? ' offline' : ''}${!configValid ? ' config-invalid' : ''}`}
-      id="payment-container"
-    >
-      <MoneyRain />
-      <Header />
+    <>
+      <MoneyRain
+        theme={appearance.animationTheme}
+        paused={celebration.open}
+      />
 
-      {!configValid && (
-        <div className="config-warning" role="alert">
-          Payment configuration needs attention. Some payment buttons may be unavailable.
+      <div
+        className={`container${!isOnline ? ' offline' : ''}${!configValid ? ' config-invalid' : ''}`}
+        id="payment-container"
+      >
+        <Header />
+
+        {!configValid && (
+          <div className="config-warning" role="alert">
+            Payment configuration needs attention. Some payment buttons may be unavailable.
+          </div>
+        )}
+
+        <div className="payment-area-observer">
+          <MainContent isOnline={isOnline} />
         </div>
-      )}
 
-      <div className="payment-area-observer">
-        <MainContent isOnline={isOnline} />
-      </div>
+        <div className="deferred-supporters-slot" ref={deferredSectionsRef}>
+          {loadDeferredSections ? (
+            <Suspense fallback={<SupportersPlaceholder />}>
+              <DonationsList isOnline={isOnline} />
+            </Suspense>
+          ) : (
+            <SupportersPlaceholder />
+          )}
+        </div>
 
-      <div className="deferred-supporters-slot" ref={deferredSectionsRef}>
         {loadDeferredSections ? (
-          <Suspense fallback={<SupportersPlaceholder />}>
-            <DonationsList isOnline={isOnline} />
+          <Suspense fallback={<FooterPlaceholder />}>
+            <Footer />
           </Suspense>
         ) : (
-          <SupportersPlaceholder />
+          <FooterPlaceholder />
         )}
       </div>
 
-      {loadDeferredSections ? (
-        <Suspense fallback={<FooterPlaceholder />}>
-          <Footer />
-        </Suspense>
-      ) : (
-        <FooterPlaceholder />
-      )}
-    </div>
+      <CelebrationPopup
+        open={celebration.open}
+        title={celebration.title}
+        message={celebration.message}
+        onClose={closeCelebration}
+      />
+    </>
   );
 }
 

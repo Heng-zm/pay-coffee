@@ -1,48 +1,51 @@
 import React from 'react';
 import config from '../config/config';
 
-const getContactItems = () => ([
+const CONTACT_ITEMS = [
   {
     key: 'facebook',
-    href: config.social?.facebook || '#',
-    icon: config.assets?.getImageUrl?.('facebook') || '/facebook.png',
+    href: () => config.social?.facebook,
+    icon: () => config.assets?.getImageUrl?.('facebook') || '/facebook.png',
     label: 'Facebook',
     fallback: 'f',
   },
   {
     key: 'telegramBot',
-    href: config.social?.telegramBot || '#',
-    icon: config.assets?.getImageUrl?.('telegramBot') || '/telegram-bot.png',
+    href: () => config.social?.telegramBot,
+    icon: () => config.assets?.getImageUrl?.('telegramBot') || '/telegram-bot.png',
     label: 'Telegram Bot',
-    fallback: 'BOT',
+    fallback: 'TG',
   },
   {
     key: 'telegramChannel',
-    href: config.social?.telegramChannel || '#',
-    icon: config.assets?.getImageUrl?.('telegramChannel') || '/telegram-channel.png',
+    href: () => config.social?.telegramChannel,
+    icon: () => config.assets?.getImageUrl?.('telegramChannel') || '/telegram-channel.png',
     label: 'Telegram Channel',
     fallback: 'TG',
   },
   {
     key: 'telegramPersonal',
-    href: config.social?.telegramPersonal || '#',
-    icon: config.assets?.getImageUrl?.('telegramPersonal') || '/telegram-personal.png',
+    href: () => config.social?.telegramPersonal,
+    icon: () => config.assets?.getImageUrl?.('telegramPersonal') || '/telegram-personal.png',
     label: 'Telegram',
     fallback: 'TG',
   },
   {
     key: 'behance',
-    href: config.social?.behance || '#',
-    icon: config.assets?.getImageUrl?.('behance') || '/behance.png',
+    href: () => config.social?.behance,
+    icon: () => config.assets?.getImageUrl?.('behance') || '/behance.png',
     label: 'Behance',
     fallback: 'Be',
   },
-]);
+];
 
 const isConfiguredLink = (href) => {
   if (!href || href === '#') return false;
+
   try {
-    const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://example.invalid';
+    const baseUrl = typeof window !== 'undefined'
+      ? window.location.origin
+      : 'https://example.invalid';
     const url = new URL(href, baseUrl);
     return ['http:', 'https:', 'mailto:', 'tel:'].includes(url.protocol);
   } catch (_error) {
@@ -50,13 +53,32 @@ const isConfiguredLink = (href) => {
   }
 };
 
+const getConfiguredContactItems = () => CONTACT_ITEMS
+  .map((item) => ({
+    ...item,
+    href: item.href() || '',
+    icon: item.icon() || '',
+  }))
+  .filter((item) => isConfiguredLink(item.href));
+
 const FooterIcon = React.memo(({ item }) => {
   const [imageFailed, setImageFailed] = React.useState(false);
-  const enabled = isConfiguredLink(item.href);
-  const className = `contact-icon-link ${item.key === 'behance' ? 'behance-link' : ''}${enabled ? '' : ' is-disabled'}`;
 
-  const icon = (
-    <>
+  React.useEffect(() => {
+    setImageFailed(false);
+  }, [item.icon]);
+
+  return (
+    <a
+      href={item.href}
+      target="_blank"
+      rel="noopener noreferrer"
+      referrerPolicy="no-referrer"
+      className="contact-icon-link"
+      data-platform={item.key}
+      aria-label={item.label}
+      title={item.label}
+    >
       {!imageFailed && item.icon ? (
         <img
           src={item.icon}
@@ -65,35 +87,19 @@ const FooterIcon = React.memo(({ item }) => {
           className="contact-icon-img"
           loading="lazy"
           decoding="async"
-          width="24"
-          height="24"
+          width="22"
+          height="22"
+          draggable="false"
           onError={() => setImageFailed(true)}
         />
       ) : (
-        <span className="contact-icon-fallback" aria-hidden="true">{item.fallback}</span>
+        <span className="contact-icon-fallback" aria-hidden="true">
+          {item.fallback}
+        </span>
       )}
-      <span className="sr-only">{item.label}</span>
-    </>
-  );
-
-  if (!enabled) {
-    return (
-      <span className={className} aria-label={`${item.label} link not configured`} aria-disabled="true">
-        {icon}
+      <span className="contact-icon-tooltip" aria-hidden="true">
+        {item.label}
       </span>
-    );
-  }
-
-  return (
-    <a
-      href={item.href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={className}
-      aria-label={item.label}
-      title={item.label}
-    >
-      {icon}
     </a>
   );
 });
@@ -101,16 +107,20 @@ const FooterIcon = React.memo(({ item }) => {
 FooterIcon.displayName = 'FooterIcon';
 
 const Footer = React.memo(() => {
-  const contactItems = React.useMemo(getContactItems, []);
+  const contactItems = React.useMemo(getConfiguredContactItems, []);
+
+  if (contactItems.length === 0) return null;
 
   return (
     <footer className="footer-social icon-only-footer">
-      <div>
+      <div className="footer-copy">
         <div className="footer-label">Contact</div>
         <div className="footer-subtitle">OZO. DESIGNER</div>
       </div>
       <nav className="footer-links icon-only-links" aria-label="Contact links">
-        {contactItems.map((item) => <FooterIcon key={item.key} item={item} />)}
+        {contactItems.map((item) => (
+          <FooterIcon key={item.key} item={item} />
+        ))}
       </nav>
     </footer>
   );

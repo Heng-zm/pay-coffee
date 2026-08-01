@@ -1,8 +1,14 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
 import config from '../config/config';
+import PaymentLauncherDrawer from './PaymentLauncherDrawer';
 
 const BankIcon = React.memo(({ src, fallback, alt }) => {
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
 
   return (
     <span className="bank-icon-wrap" aria-hidden="true">
@@ -15,6 +21,7 @@ const BankIcon = React.memo(({ src, fallback, alt }) => {
           height="30"
           loading="lazy"
           decoding="async"
+          draggable="false"
           onError={() => setFailed(true)}
         />
       )}
@@ -25,9 +32,35 @@ const BankIcon = React.memo(({ src, fallback, alt }) => {
 
 BankIcon.displayName = 'BankIcon';
 
-const isHttpUrl = (value = '') => /^https?:\/\//i.test(value);
+const BLOCKED_PROTOCOLS = new Set(['javascript:', 'data:', 'vbscript:', 'file:']);
+
+const isSafeLaunchUrl = (value = '') => {
+  if (!value || typeof value !== 'string') return false;
+
+  try {
+    const url = new URL(value, window.location.origin);
+    return !BLOCKED_PROTOCOLS.has(url.protocol);
+  } catch (_error) {
+    return false;
+  }
+};
+
+const launchInCurrentContext = (url) => {
+  const launcher = document.createElement('a');
+  launcher.href = url;
+  launcher.target = '_self';
+  launcher.rel = 'noopener';
+  launcher.setAttribute('aria-hidden', 'true');
+  launcher.style.display = 'none';
+
+  document.body.appendChild(launcher);
+  launcher.click();
+  launcher.remove();
+};
 
 const PaymentButtons = React.memo(({ onPaymentStart, paymentInProgress = false, isOnline = true }) => {
+  const [selectedBank, setSelectedBank] = useState(null);
+
   const banks = useMemo(() => ([
     {
       id: 'open-aba-scanner-btn',
@@ -64,10 +97,15 @@ const PaymentButtons = React.memo(({ onPaymentStart, paymentInProgress = false, 
     },
   ]), []);
 
+  useEffect(() => {
+    if (!isOnline) setSelectedBank(null);
+  }, [isOnline]);
+
   const getDisabledReason = useCallback((bank) => {
     if (!isOnline) return 'offline';
     if (paymentInProgress) return 'another payment app is opening';
     if (!bank.url) return 'payment link not configured';
+    if (!isSafeLaunchUrl(bank.url)) return 'invalid payment link';
     return '';
   }, [isOnline, paymentInProgress]);
 
@@ -82,6 +120,22 @@ const PaymentButtons = React.memo(({ onPaymentStart, paymentInProgress = false, 
     </>
   ), []);
 
+  const handleCloseDrawer = useCallback(() => {
+    setSelectedBank(null);
+  }, []);
+
+  const handleBankClick = useCallback((bank) => {
+    // Commit the drawer immediately, then launch the URL during this same
+    // trusted user click. This avoids a second confirmation click while
+    // preserving the in-page launcher status if the app cannot open.
+    flushSync(() => {
+      setSelectedBank(bank);
+    });
+
+    onPaymentStart?.({ method: bank.method, url: bank.url });
+    launchInCurrentContext(bank.url);
+  }, [onPaymentStart]);
+
   return (
     <div className="payment-actions">
       <div className="instructions">
@@ -93,36 +147,21 @@ const PaymentButtons = React.memo(({ onPaymentStart, paymentInProgress = false, 
         {banks.map((bank) => {
           const disabledReason = getDisabledReason(bank);
 
-          if (disabledReason) {
-            return (
-              <button
-                key={bank.id}
-                id={bank.id}
-                className={`bank-scanner-link ${bank.className} disabled`}
-                aria-label={`Pay with ${bank.method}: ${disabledReason}`}
-                title={disabledReason}
-                disabled
-                type="button"
-              >
-                {content(bank)}
-              </button>
-            );
-          }
-
-          const opensNewTab = isHttpUrl(bank.url);
           return (
-            <a
+            <button
               key={bank.id}
               id={bank.id}
-              className={`bank-scanner-link ${bank.className}`}
-              href={bank.url}
-              target={opensNewTab ? '_blank' : undefined}
-              rel={opensNewTab ? 'noopener noreferrer' : undefined}
-              aria-label={`Pay with ${bank.method}`}
-              onClick={() => onPaymentStart?.({ method: bank.method, url: bank.url })}
+              className={`bank-scanner-link ${bank.className}${disabledReason ? ' disabled' : ''}`}
+              aria-label={disabledReason
+                ? `Pay with ${bank.method}: ${disabledReason}`
+                : `Open ${bank.method} payment app`}
+              title={disabledReason || `Open ${bank.method} payment app`}
+              disabled={Boolean(disabledReason)}
+              type="button"
+              onClick={() => handleBankClick(bank)}
             >
               {content(bank)}
-            </a>
+            </button>
           );
         })}
       </div>
@@ -130,6 +169,13 @@ const PaymentButtons = React.memo(({ onPaymentStart, paymentInProgress = false, 
       <p className="payment-disclaimer">
         Confirm the recipient and amount inside your bank app before paying.
       </p>
+
+      <PaymentLauncherDrawer
+        key={selectedBank?.id || 'payment-launcher'}
+        bank={selectedBank}
+        open={Boolean(selectedBank)}
+        onClose={handleCloseDrawer}
+      />
     </div>
   );
 });
