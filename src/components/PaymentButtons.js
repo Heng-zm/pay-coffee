@@ -32,14 +32,15 @@ const BankIcon = React.memo(({ src, fallback, alt }) => {
 
 BankIcon.displayName = 'BankIcon';
 
-const BLOCKED_PROTOCOLS = new Set(['javascript:', 'data:', 'vbscript:', 'file:']);
+const BLOCKED_PROTOCOL_PATTERN = /^(?:javascript|data|vbscript|file)$/i;
 
 const isSafeLaunchUrl = (value = '') => {
   if (!value || typeof value !== 'string') return false;
 
   try {
     const url = new URL(value, window.location.origin);
-    return !BLOCKED_PROTOCOLS.has(url.protocol);
+    const protocolName = url.protocol.replace(/:$/, '');
+    return Boolean(protocolName) && !BLOCKED_PROTOCOL_PATTERN.test(protocolName);
   } catch (_error) {
     return false;
   }
