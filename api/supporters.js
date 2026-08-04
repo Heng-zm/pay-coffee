@@ -42,6 +42,10 @@ module.exports = async function handler(req, res) {
   const supabaseUrl = String(process.env.SUPABASE_URL || '').replace(/\/+$/, '');
   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || '';
   const table = sanitizeTableName(process.env.SUPABASE_SUPPORTERS_TABLE);
+  const requestedLimit = Number.parseInt(req.query?.limit, 10);
+  const limit = Number.isFinite(requestedLimit)
+    ? Math.min(100, Math.max(1, requestedLimit))
+    : 100;
 
   if (!supabaseUrl || !supabaseKey) {
     safeJson(res, 200, { ok: true, supporters: [], source: 'empty' });
@@ -49,8 +53,11 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const url = `${supabaseUrl}/rest/v1/${table}?select=id,name,amount,created_at&order=amount.desc&limit=100`;
+    const url = `${supabaseUrl}/rest/v1/${table}?select=id,name,amount,created_at&order=amount.desc&limit=${limit}`;
     const response = await fetch(url, {
+      signal: typeof AbortSignal?.timeout === 'function'
+        ? AbortSignal.timeout(8000)
+        : undefined,
       headers: {
         apikey: supabaseKey,
         Authorization: `Bearer ${supabaseKey}`,
@@ -74,7 +81,7 @@ module.exports = async function handler(req, res) {
     safeJson(res, 500, {
       ok: false,
       supporters: [],
-      error: error?.message || 'Failed to fetch supporters.',
+      error: 'Failed to fetch supporters.',
     });
   }
 };

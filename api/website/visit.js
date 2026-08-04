@@ -30,32 +30,73 @@ const isAllowedOrigin = (request) => {
   return origin === allowedOrigin;
 };
 
-const parseBody = (request) => new Promise((resolve, reject) => {
-  let data = '';
+const parseBody = (request) => {
+  if (request.body !== undefined && request.body !== null) {
+    if (typeof request.body === 'object' && !Buffer.isBuffer(request.body)) {
+      if (Array.isArray(request.body)) {
+        return Promise.reject(new Error('JSON body must be an object'));
+      }
 
-  request.on('data', (chunk) => {
-    data += chunk;
-    if (data.length > 32 * 1024) {
-      reject(new Error('Payload too large'));
-      request.destroy();
+      const bodySize = Buffer.byteLength(JSON.stringify(request.body), 'utf8');
+      if (bodySize > 32 * 1024) {
+        return Promise.reject(new Error('Payload too large'));
+      }
+      return Promise.resolve(request.body);
     }
-  });
 
-  request.on('end', () => {
-    if (!data) {
-      resolve({});
-      return;
+    const bodyText = Buffer.isBuffer(request.body)
+      ? request.body.toString('utf8')
+      : String(request.body);
+    if (Buffer.byteLength(bodyText, 'utf8') > 32 * 1024) {
+      return Promise.reject(new Error('Payload too large'));
     }
 
     try {
-      resolve(JSON.parse(data));
+      const parsed = bodyText ? JSON.parse(bodyText) : {};
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return Promise.reject(new Error('JSON body must be an object'));
+      }
+      return Promise.resolve(parsed);
     } catch (_error) {
-      reject(new Error('Invalid JSON body'));
+      return Promise.reject(new Error('Invalid JSON body'));
     }
-  });
+  }
 
-  request.on('error', reject);
-});
+  return new Promise((resolve, reject) => {
+    let data = '';
+    let rejected = false;
+
+    request.on('data', (chunk) => {
+      if (rejected) return;
+      data += chunk;
+      if (Buffer.byteLength(data, 'utf8') > 32 * 1024) {
+        rejected = true;
+        reject(new Error('Payload too large'));
+      }
+    });
+
+    request.on('end', () => {
+      if (rejected) return;
+      if (!data) {
+        resolve({});
+        return;
+      }
+
+      try {
+        const parsed = JSON.parse(data);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          reject(new Error('JSON body must be an object'));
+          return;
+        }
+        resolve(parsed);
+      } catch (_error) {
+        reject(new Error('Invalid JSON body'));
+      }
+    });
+
+    request.on('error', reject);
+  });
+};
 
 const buildTelegramMessage = (payload, request) => {
   const screen = payload.screen || {};
@@ -94,6 +135,9 @@ const sendTelegramMessage = async (text) => {
 
   const response = await fetch(`${TELEGRAM_API_BASE}/bot${token}/sendMessage`, {
     method: 'POST',
+    signal: typeof AbortSignal?.timeout === 'function'
+      ? AbortSignal.timeout(8000)
+      : undefined,
     headers: {
       'Content-Type': 'application/json',
     },
@@ -129,8 +173,15 @@ module.exports = async function handler(request, response) {
     return;
   }
 
+  let payload;
   try {
-    const payload = await parseBody(request);
+    payload = await parseBody(request);
+  } catch (error) {
+    response.status(400).json({ ok: false, error: error.message || 'Bad request.' });
+    return;
+  }
+
+  try {
     const text = buildTelegramMessage(payload, request);
     const telegram = await sendTelegramMessage(text);
 
@@ -142,6 +193,7 @@ module.exports = async function handler(request, response) {
 
     response.status(200).json({ ok: true, sent: true });
   } catch (error) {
-    response.status(400).json({ ok: false, error: error.message || 'Bad request.' });
+    console.error('website visit notification error:', error);
+    response.status(502).json({ ok: false, error: 'Notification service unavailable.' });
   }
 };

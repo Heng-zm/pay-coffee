@@ -100,7 +100,7 @@ function App() {
     const timer = window.setTimeout(() => {
       if (notificationStartedRef.current) return;
       notificationStartedRef.current = true;
-      sendWebsiteOpenNotification().catch(() => undefined);
+      Promise.resolve(sendWebsiteOpenNotification()).catch(() => undefined);
     }, 700);
 
     return () => window.clearTimeout(timer);

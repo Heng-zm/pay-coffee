@@ -60,7 +60,7 @@ test('defers the supporter list until the payment area becomes visible', async (
   expect(await screen.findByRole('heading', { name: /Supporters/i })).toBeInTheDocument();
 });
 
-test('starts the encrypted visit notification workflow once', () => {
+test('starts the privacy-safe visit notification workflow once', () => {
   render(<App />);
 
   act(() => {

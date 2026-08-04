@@ -16,7 +16,7 @@ const renderMenu = (overrides = {}) => {
 };
 
 test('changes theme and animation preferences', () => {
-  const props = renderMenu();
+  const { onThemeChange, onAnimationThemeChange } = renderMenu();
 
   fireEvent.click(screen.getByRole('button', { name: /open appearance settings/i }));
   expect(screen.getByRole('dialog', { name: /appearance settings/i })).toBeInTheDocument();
@@ -24,8 +24,8 @@ test('changes theme and animation preferences', () => {
   fireEvent.click(screen.getByRole('button', { name: /dark/i }));
   fireEvent.click(screen.getByRole('button', { name: /snow/i }));
 
-  expect(props.onThemeChange).toHaveBeenCalledWith('dark');
-  expect(props.onAnimationThemeChange).toHaveBeenCalledWith('snow');
+  expect(onThemeChange).toHaveBeenCalledWith('dark');
+  expect(onAnimationThemeChange).toHaveBeenCalledWith('snow');
 });
 
 test('closes the portalled appearance dialog using its close button', () => {

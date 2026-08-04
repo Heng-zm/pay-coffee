@@ -3027,3 +3027,244 @@ body::after {
     display: none !important;
   }
 }
+
+/* ==========================================================
+   v3.8.0 layered ambient payment animation
+   ========================================================== */
+
+.container-particle-overlay.money-rain,
+.container-particle-overlay.particle-layer {
+  z-index: 2;
+  opacity: 0.82;
+}
+
+.ambient-money-particle,
+.ambient-snow-particle {
+  top: -16%;
+  filter: blur(var(--particle-blur, 0px));
+  transform-origin: center;
+  backface-visibility: hidden;
+}
+
+.ambient-money-particle {
+  animation-name: ambientMoneyDrift;
+  animation-duration: var(--particle-duration, 22s);
+  animation-timing-function: linear;
+  animation-delay: var(--particle-delay, 0s);
+  animation-iteration-count: infinite;
+}
+
+.ambient-money-particle.money-note {
+  width: calc(var(--particle-size, 16px) * 1.7);
+  height: var(--particle-size, 16px);
+  border: 1px solid rgba(22, 101, 52, 0.08);
+  border-radius: 5px;
+  background:
+    linear-gradient(90deg, transparent 12%, rgba(255, 255, 255, 0.42) 12% 16%, transparent 16% 84%, rgba(255, 255, 255, 0.38) 84% 88%, transparent 88%),
+    linear-gradient(145deg, rgba(220, 252, 231, 0.88), rgba(134, 239, 172, 0.62));
+}
+
+.ambient-money-particle.money-coin {
+  width: var(--particle-size, 16px);
+  height: var(--particle-size, 16px);
+  border: 1px solid rgba(180, 83, 9, 0.10);
+  border-radius: 50%;
+  color: rgba(146, 64, 14, 0.82);
+  background: linear-gradient(145deg, rgba(254, 243, 199, 0.92), rgba(253, 186, 116, 0.68));
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.26),
+    0 5px 14px rgba(180, 83, 9, 0.08);
+}
+
+.ambient-money-particle.particle-far {
+  filter: blur(var(--particle-blur, 1.2px));
+}
+
+.ambient-money-particle.particle-near {
+  filter: drop-shadow(0 5px 10px rgba(34, 197, 94, 0.10));
+}
+
+@keyframes ambientMoneyDrift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -14vh, 0)
+      rotate(var(--particle-rotate, 0deg))
+      scale(var(--particle-scale, 1));
+  }
+  10% {
+    opacity: var(--particle-opacity, 0.12);
+  }
+  28% {
+    transform: translate3d(var(--particle-sway, 24px), 25vh, 0)
+      rotate(calc(var(--particle-rotate, 0deg) + var(--particle-spin-quarter, 55deg)))
+      scale(var(--particle-scale, 1));
+  }
+  55% {
+    opacity: var(--particle-opacity, 0.12);
+    transform: translate3d(var(--particle-reverse-sway, -11px), 56vh, 0)
+      rotate(calc(var(--particle-rotate, 0deg) + var(--particle-spin-half, 114deg)))
+      scale(var(--particle-scale, 1));
+  }
+  82% {
+    opacity: var(--particle-opacity, 0.12);
+    transform: translate3d(var(--particle-drift, 50px), 88vh, 0)
+      rotate(calc(var(--particle-rotate, 0deg) + var(--particle-spin-three-quarter, 172deg)))
+      scale(var(--particle-scale, 1));
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--particle-drift, 50px) + var(--particle-sway, 24px)), 118vh, 0)
+      rotate(calc(var(--particle-rotate, 0deg) + var(--particle-spin, 220deg)))
+      scale(var(--particle-scale, 1));
+  }
+}
+
+.ambient-snow-particle {
+  animation-name: ambientSnowDrift;
+  animation-duration: var(--particle-duration, 17s);
+  animation-timing-function: linear;
+  animation-delay: var(--particle-delay, 0s);
+  animation-iteration-count: infinite;
+}
+
+@keyframes ambientSnowDrift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -12vh, 0) scale(var(--particle-scale, 1));
+  }
+  12% {
+    opacity: var(--particle-opacity, 0.28);
+  }
+  35% {
+    transform: translate3d(var(--particle-sway, 20px), 32vh, 0) scale(var(--particle-scale, 1));
+  }
+  68% {
+    transform: translate3d(var(--particle-reverse-sway, -12px), 70vh, 0) scale(var(--particle-scale, 1));
+  }
+  88% {
+    opacity: var(--particle-opacity, 0.28);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--particle-drift, 30px), 116vh, 0) scale(var(--particle-scale, 1));
+  }
+}
+
+.header-money-sticker {
+  animation: ambientStickerFloat 5.8s ease-in-out infinite;
+}
+
+.qr-glow {
+  animation: ambientQrGlow 4.8s ease-in-out infinite;
+}
+
+@keyframes ambientStickerFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(3deg); }
+  50% { transform: translate3d(0, -6px, 0) rotate(-1deg); }
+}
+
+@keyframes ambientQrGlow {
+  0%, 100% { opacity: 0.56; transform: scale(0.96); }
+  50% { opacity: 0.78; transform: scale(1.04); }
+}
+
+[data-theme='dark'] .ambient-money-particle.money-note {
+  border-color: rgba(134, 239, 172, 0.08);
+  background:
+    linear-gradient(90deg, transparent 12%, rgba(255, 255, 255, 0.08) 12% 16%, transparent 16% 84%, rgba(255, 255, 255, 0.06) 84% 88%, transparent 88%),
+    linear-gradient(145deg, rgba(22, 101, 52, 0.38), rgba(20, 83, 45, 0.26));
+}
+
+[data-theme='dark'] .ambient-money-particle.money-coin {
+  color: rgba(253, 230, 138, 0.78);
+  background: linear-gradient(145deg, rgba(146, 64, 14, 0.38), rgba(120, 53, 15, 0.24));
+}
+
+@media (max-width: 700px) {
+  .container-particle-overlay.money-rain,
+  .container-particle-overlay.particle-layer {
+    opacity: 0.64;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header-money-sticker,
+  .qr-glow {
+    animation: none !important;
+  }
+}
+
+/* ==========================================================
+   v3.9.0 supporter list scroll animation
+   ========================================================== */
+
+.donors-list {
+  overscroll-behavior: contain;
+  transition: box-shadow 180ms var(--ease-out);
+}
+
+.donors-list.has-scrolled {
+  box-shadow: inset 0 12px 12px -15px rgba(15, 23, 42, 0.42);
+}
+
+.donors-list.has-more {
+  box-shadow: inset 0 -12px 12px -15px rgba(15, 23, 42, 0.42);
+}
+
+.donors-list.has-scrolled.has-more {
+  box-shadow:
+    inset 0 12px 12px -15px rgba(15, 23, 42, 0.42),
+    inset 0 -12px 12px -15px rgba(15, 23, 42, 0.42);
+}
+
+.supporter-scroll-item {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0) scale(0.985);
+  transition:
+    opacity 360ms var(--ease-out) var(--item-delay, 0ms),
+    transform 420ms var(--ease-out) var(--item-delay, 0ms),
+    background-color 160ms var(--ease-out);
+  will-change: transform, opacity;
+}
+
+.supporter-scroll-item.is-scroll-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.donors-list.is-scrolling[data-scroll-direction='down']
+  .supporter-scroll-item.is-scroll-visible {
+  transform: translate3d(0, -2px, 0) scale(0.995);
+  transition-delay: 0ms;
+}
+
+.donors-list.is-scrolling[data-scroll-direction='up']
+  .supporter-scroll-item.is-scroll-visible {
+  transform: translate3d(0, 2px, 0) scale(0.995);
+  transition-delay: 0ms;
+}
+
+[data-theme='dark'] .donors-list.has-scrolled {
+  box-shadow: inset 0 12px 12px -15px rgba(0, 0, 0, 0.72);
+}
+
+[data-theme='dark'] .donors-list.has-more {
+  box-shadow: inset 0 -12px 12px -15px rgba(0, 0, 0, 0.72);
+}
+
+[data-theme='dark'] .donors-list.has-scrolled.has-more {
+  box-shadow:
+    inset 0 12px 12px -15px rgba(0, 0, 0, 0.72),
+    inset 0 -12px 12px -15px rgba(0, 0, 0, 0.72);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .supporter-scroll-item,
+  .supporter-scroll-item.is-scroll-visible,
+  .donors-list.is-scrolling .supporter-scroll-item.is-scroll-visible {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    will-change: auto;
+  }
+}

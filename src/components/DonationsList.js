@@ -110,6 +110,9 @@ const DonationsList = ({ isOnline = true }) => {
   const hasDataRef = useRef(donations.length > 0);
   const activeControllerRef = useRef(null);
   const requestIdRef = useRef(0);
+  const donorsListRef = useRef(null);
+  const scrollSettleTimerRef = useRef(null);
+  const lastScrollTopRef = useRef(0);
 
   const loadSupporters = useCallback(async ({ silent = false } = {}) => {
     if (!isOnline) {
@@ -262,6 +265,71 @@ const DonationsList = ({ isOnline = true }) => {
     return `${totalsByCurrency.size} currencies`;
   }, [totalsByCurrency]);
 
+  const updateScrollEdges = useCallback((list) => {
+    if (!list) return;
+
+    const maxScrollTop = Math.max(0, list.scrollHeight - list.clientHeight);
+    list.classList.toggle('has-scrolled', list.scrollTop > 4);
+    list.classList.toggle('has-more', list.scrollTop < maxScrollTop - 4);
+  }, []);
+
+  const handleSupporterScroll = useCallback((event) => {
+    const list = event.currentTarget;
+    const nextScrollTop = list.scrollTop;
+    const delta = nextScrollTop - lastScrollTopRef.current;
+
+    if (Math.abs(delta) > 0.5) {
+      list.dataset.scrollDirection = delta > 0 ? 'down' : 'up';
+      list.classList.add('is-scrolling');
+    }
+
+    lastScrollTopRef.current = nextScrollTop;
+    updateScrollEdges(list);
+
+    window.clearTimeout(scrollSettleTimerRef.current);
+    scrollSettleTimerRef.current = window.setTimeout(() => {
+      list.classList.remove('is-scrolling');
+      delete list.dataset.scrollDirection;
+    }, 140);
+  }, [updateScrollEdges]);
+
+  useEffect(() => {
+    const list = donorsListRef.current;
+    if (!list) return undefined;
+
+    const items = Array.from(list.querySelectorAll('.supporter-scroll-item'));
+    lastScrollTopRef.current = list.scrollTop;
+    updateScrollEdges(list);
+
+    const reducedMotion = Boolean(
+      window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,
+    );
+
+    if (reducedMotion || typeof window.IntersectionObserver !== 'function') {
+      items.forEach((item) => item.classList.add('is-scroll-visible'));
+      return undefined;
+    }
+
+    const observer = new window.IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-scroll-visible');
+        observer.unobserve(entry.target);
+      });
+    }, {
+      root: list,
+      rootMargin: '6px 0px -6px',
+      threshold: 0.18,
+    });
+
+    items.forEach((item) => observer.observe(item));
+    return () => observer.disconnect();
+  }, [displayedDonations, updateScrollEdges]);
+
+  useEffect(() => () => {
+    window.clearTimeout(scrollSettleTimerRef.current);
+  }, []);
+
   if (!config.app?.showSupporters) return null;
 
   return (
@@ -295,17 +363,28 @@ const DonationsList = ({ isOnline = true }) => {
           No supporters yet. Be the first!
         </p>
       ) : (
-        <ul id="donors-list" className="donors-list">
+        <ul
+          id="donors-list"
+          ref={donorsListRef}
+          className="donors-list"
+          onScroll={handleSupporterScroll}
+        >
           {displayedDonations.map((donation, index) => {
             const amount = formatMoney(donation.amount, donation.currency);
             const popupId = `supporter-popup-${donation.id || index}`;
             const key = donation.id || `${donation.name}-${donation.amount}-${index}`;
             const nameHasKhmer = hasKhmerText(donation.name);
             const nameClassName = `donor-name${nameHasKhmer ? ' khmer-text' : ''}`;
-            const popupNameClassName = `popup-supporter-name${nameHasKhmer ? ' khmer-text' : ''}`;
 
             return (
-              <li key={key} className="donor-item" style={{ '--item-index': index }}>
+              <li
+                key={key}
+                className="donor-item supporter-scroll-item"
+                style={{
+                  '--item-index': index,
+                  '--item-delay': `${Math.min(index, 8) * 24}ms`,
+                }}
+              >
                 <span className="donor-rank">#{index + 1}</span>
                 <SupporterAvatar name={donation.name} avatarUrl={donation.avatarUrl} />
                 <span
@@ -317,12 +396,6 @@ const DonationsList = ({ isOnline = true }) => {
                   {donation.name}
                   <span className="supporter-popup" id={popupId} role="tooltip">
                     <span className="popup-supporter-copy">
-                      <span
-                        className={popupNameClassName}
-                        lang={nameHasKhmer ? 'km' : undefined}
-                      >
-                        {donation.name}
-                      </span>
                       {donation.message && (
                         <span className="popup-supporter-message">{donation.message}</span>
                       )}

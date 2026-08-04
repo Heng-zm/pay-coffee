@@ -1,9 +1,9 @@
 /**
  * Public React configuration.
  *
- * Never put Telegram tokens, Supabase secrets, the RSA private key, admin
- * credentials, or hashing salts in this file. Visit data is encrypted with a
- * backend public key before it leaves the browser.
+ * Never put Telegram tokens, Supabase secrets, admin credentials, or hashing
+ * salts in this file. Visit data is minimized in the
+ * browser and sent only to the configured API over HTTPS in production.
  */
 
 const DEFAULT_ABA_PAYMENT_URL = 'https://pay.ababank.com/oRF8/46g8eilb';
@@ -11,10 +11,11 @@ const DEFAULT_WING_PAYMENT_URL = 'https://wingmoney.app.link/Ir9xtksOs4b';
 const DEFAULT_ACLEDA_PAYMENT_URL = 'https://acledabank.com.kh/acleda?payment_data=qWY5B2SAUfIhLblxzOtfu5ckLzMHjaSki6Ru0bsOyNK+ylPBgZ0sHH6BeGUscKoEaK6msRM5QuN4T4WvLq020epHT+1WVUtpGCJww3z3aBbPU5LTa09U4Zu9tLeWNUNQnRD7vTxOdM8auhzZmg63PYThaYmyhlmDqJK2hc3hEEU0bJem9tWLx2aNrjGQd0/cPHZptX2v3GDs729jsB9oFdFwP2Hv+8k64jKEArZgUIGuhVdBSU1urPG3y444m/Vo&key=khqr';
 
 export const PUBLIC_RUNTIME_DEFAULTS = Object.freeze({
-  backendUrl: 'http://localhost:8000',
+  // An empty base keeps the bundled Vercel functions same-origin. Set
+  // REACT_APP_BACKEND_URL when the API is hosted separately.
+  backendUrl: '',
   websiteVisitNotifyEnabled: true,
   websiteVisitEndpoint: '/api/website/visit',
-  visitPublicKeyEndpoint: '/api/website/public-key',
   supportersEndpoint: '/api/supporters',
   supportersRefreshMs: 60000,
   maxSupporters: 100,
@@ -78,9 +79,6 @@ const config = {
     endpoints: {
       visit: buildBackendUrl(
         process.env.REACT_APP_WEBSITE_VISIT_ENDPOINT || PUBLIC_RUNTIME_DEFAULTS.websiteVisitEndpoint,
-      ),
-      visitPublicKey: buildBackendUrl(
-        process.env.REACT_APP_VISIT_PUBLIC_KEY_ENDPOINT || PUBLIC_RUNTIME_DEFAULTS.visitPublicKeyEndpoint,
       ),
       supporters: buildBackendUrl(
         process.env.REACT_APP_SUPPORTERS_ENDPOINT || PUBLIC_RUNTIME_DEFAULTS.supportersEndpoint,

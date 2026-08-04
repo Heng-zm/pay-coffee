@@ -1,4 +1,10 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import config from '../config/config';
 import { fetchSupporters, readSupporterCache } from '../services/backendService';
 import DonationsList from './DonationsList';
@@ -81,4 +87,31 @@ test('preserves backend order when currencies are mixed', async () => {
   const items = await screen.findAllByRole('listitem');
   expect(within(items[0]).getByText('USD First')).toBeInTheDocument();
   expect(within(items[1]).getByText('KHR Second')).toBeInTheDocument();
+});
+
+test('animates the supporter list in the current scroll direction', async () => {
+  fetchSupporters.mockResolvedValue(Array.from({ length: 8 }, (_, index) => ({
+    id: String(index + 1),
+    name: `Supporter ${index + 1}`,
+    amount: 80 - index,
+    currency: 'USD',
+  })));
+
+  render(<DonationsList />);
+
+  const list = await screen.findByRole('list');
+  Object.defineProperties(list, {
+    clientHeight: { configurable: true, value: 180 },
+    scrollHeight: { configurable: true, value: 420 },
+    scrollTop: { configurable: true, writable: true, value: 0 },
+  });
+
+  list.scrollTop = 70;
+  fireEvent.scroll(list);
+
+  expect(list).toHaveClass('is-scrolling', 'has-scrolled', 'has-more');
+  expect(list).toHaveAttribute('data-scroll-direction', 'down');
+  await waitFor(() => {
+    expect(within(list).getAllByRole('listitem')[0]).toHaveClass('is-scroll-visible');
+  });
 });
