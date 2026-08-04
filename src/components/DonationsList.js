@@ -113,6 +113,7 @@ const DonationsList = ({ isOnline = true }) => {
   const donorsListRef = useRef(null);
   const scrollSettleTimerRef = useRef(null);
   const lastScrollTopRef = useRef(0);
+  const lastScrollTimeRef = useRef(0);
 
   const loadSupporters = useCallback(async ({ silent = false } = {}) => {
     if (!isOnline) {
@@ -277,20 +278,27 @@ const DonationsList = ({ isOnline = true }) => {
     const list = event.currentTarget;
     const nextScrollTop = list.scrollTop;
     const delta = nextScrollTop - lastScrollTopRef.current;
+    const now = window.performance?.now?.() || Date.now();
+    const elapsed = Math.max(8, now - (lastScrollTimeRef.current || now - 16));
+    const velocity = delta / elapsed;
 
     if (Math.abs(delta) > 0.5) {
       list.dataset.scrollDirection = delta > 0 ? 'down' : 'up';
-      list.classList.add('is-scrolling');
+      list.classList.add('is-scrolling', 'has-scroll-motion');
+      const springOffset = Math.max(-6, Math.min(6, velocity * -7));
+      list.style.setProperty('--supporter-scroll-offset', `${springOffset.toFixed(2)}px`);
     }
 
     lastScrollTopRef.current = nextScrollTop;
+    lastScrollTimeRef.current = now;
     updateScrollEdges(list);
 
     window.clearTimeout(scrollSettleTimerRef.current);
     scrollSettleTimerRef.current = window.setTimeout(() => {
       list.classList.remove('is-scrolling');
+      list.style.setProperty('--supporter-scroll-offset', '0px');
       delete list.dataset.scrollDirection;
-    }, 140);
+    }, 90);
   }, [updateScrollEdges]);
 
   useEffect(() => {
@@ -299,6 +307,8 @@ const DonationsList = ({ isOnline = true }) => {
 
     const items = Array.from(list.querySelectorAll('.supporter-scroll-item'));
     lastScrollTopRef.current = list.scrollTop;
+    lastScrollTimeRef.current = window.performance?.now?.() || Date.now();
+    list.style.setProperty('--supporter-scroll-offset', '0px');
     updateScrollEdges(list);
 
     const reducedMotion = Boolean(

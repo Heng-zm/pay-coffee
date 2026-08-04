@@ -3199,8 +3199,11 @@ body::after {
    ========================================================== */
 
 .donors-list {
+  -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  transition: box-shadow 180ms var(--ease-out);
+  scroll-behavior: smooth;
+  touch-action: pan-y;
+  transition: box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .donors-list.has-scrolled {
@@ -3219,11 +3222,11 @@ body::after {
 
 .supporter-scroll-item {
   opacity: 0;
-  transform: translate3d(0, 12px, 0) scale(0.985);
+  transform: translate3d(0, 14px, 0) scale(0.97);
   transition:
-    opacity 360ms var(--ease-out) var(--item-delay, 0ms),
-    transform 420ms var(--ease-out) var(--item-delay, 0ms),
-    background-color 160ms var(--ease-out);
+    opacity 440ms cubic-bezier(0.22, 1, 0.36, 1) var(--item-delay, 0ms),
+    transform 560ms cubic-bezier(0.16, 1.18, 0.3, 1) var(--item-delay, 0ms),
+    background-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform, opacity;
 }
 
@@ -3232,16 +3235,23 @@ body::after {
   transform: translate3d(0, 0, 0) scale(1);
 }
 
-.donors-list.is-scrolling[data-scroll-direction='down']
-  .supporter-scroll-item.is-scroll-visible {
-  transform: translate3d(0, -2px, 0) scale(0.995);
+.donors-list.is-scrolling .supporter-scroll-item.is-scroll-visible {
+  transform: translate3d(0, var(--supporter-scroll-offset, 0px), 0) scale(0.992);
+  transition-duration: 110ms;
+  transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
   transition-delay: 0ms;
 }
 
-.donors-list.is-scrolling[data-scroll-direction='up']
-  .supporter-scroll-item.is-scroll-visible {
-  transform: translate3d(0, 2px, 0) scale(0.995);
+.donors-list.has-scroll-motion:not(.is-scrolling) .supporter-scroll-item.is-scroll-visible {
+  transition-duration: 520ms;
+  transition-timing-function: cubic-bezier(0.16, 1.18, 0.3, 1);
   transition-delay: 0ms;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .donors-list {
+    scroll-behavior: auto;
+  }
 }
 
 [data-theme='dark'] .donors-list.has-scrolled {
