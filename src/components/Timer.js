@@ -59,6 +59,8 @@ const Timer = ({ initialTime = '10:53', onExpired, paused = false }) => {
     const targetTime = Date.now() + secondsRef.current * 1000;
     const update = () => {
       const remaining = Math.max(0, Math.ceil((targetTime - Date.now()) / 1000));
+      if (remaining === secondsRef.current) return;
+
       secondsRef.current = remaining;
       setSecondsLeft(remaining);
 
@@ -66,7 +68,7 @@ const Timer = ({ initialTime = '10:53', onExpired, paused = false }) => {
     };
 
     update();
-    const intervalId = window.setInterval(update, 250);
+    const intervalId = window.setInterval(update, 1000);
 
     return () => window.clearInterval(intervalId);
   }, [initialSeconds, paused]);

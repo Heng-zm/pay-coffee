@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import Header from './components/Header';
 import MoneyRain from './components/MoneyRain';
+import TimeBackground from './components/TimeBackground';
 import MainContent from './components/MainContent';
 import CelebrationPopup from './components/CelebrationPopup';
 import useAppearance from './hooks/useAppearance';
@@ -62,6 +63,9 @@ const FooterPlaceholder = () => (
 function App() {
   const notificationStartedRef = useRef(false);
   const deferredSectionsRef = useRef(null);
+  const glassPointerFrameRef = useRef(null);
+  const glassPointerUsesTimeoutRef = useRef(false);
+  const pendingGlassPointerRef = useRef(null);
   const [loadDeferredSections, setLoadDeferredSections] = useState(false);
   const [isOnline, setIsOnline] = useState(() => (
     typeof navigator !== 'undefined' ? navigator.onLine : true
@@ -73,6 +77,56 @@ function App() {
     message: 'Your support means a lot to OZO. DESIGNER.',
   });
   const appearance = useAppearance();
+
+  const cancelGlassPointerFrame = useCallback(() => {
+    if (glassPointerFrameRef.current === null) return;
+
+    if (glassPointerUsesTimeoutRef.current) {
+      window.clearTimeout(glassPointerFrameRef.current);
+    } else {
+      window.cancelAnimationFrame?.(glassPointerFrameRef.current);
+    }
+
+    glassPointerFrameRef.current = null;
+    glassPointerUsesTimeoutRef.current = false;
+  }, []);
+
+  const handleGlassPointerMove = useCallback((event) => {
+    if (event.pointerType === 'touch') return;
+
+    const surface = event.currentTarget;
+    const x = Math.max(0, Math.min(100, (event.clientX / window.innerWidth) * 100));
+    const y = Math.max(0, Math.min(100, (event.clientY / window.innerHeight) * 100));
+    pendingGlassPointerRef.current = { surface, x, y };
+
+    if (glassPointerFrameRef.current !== null) return;
+
+    const paintGlassHighlight = () => {
+      const pending = pendingGlassPointerRef.current;
+      if (pending) {
+        pending.surface.style.setProperty('--glass-x', `${pending.x.toFixed(1)}%`);
+        pending.surface.style.setProperty('--glass-y', `${pending.y.toFixed(1)}%`);
+      }
+
+      pendingGlassPointerRef.current = null;
+      glassPointerFrameRef.current = null;
+      glassPointerUsesTimeoutRef.current = false;
+    };
+
+    if (typeof window.requestAnimationFrame === 'function') {
+      glassPointerFrameRef.current = window.requestAnimationFrame(paintGlassHighlight);
+    } else {
+      glassPointerUsesTimeoutRef.current = true;
+      glassPointerFrameRef.current = window.setTimeout(paintGlassHighlight, 16);
+    }
+  }, []);
+
+  const resetGlassPointer = useCallback((event) => {
+    cancelGlassPointerFrame();
+    pendingGlassPointerRef.current = null;
+    event.currentTarget.style.setProperty('--glass-x', '50%');
+    event.currentTarget.style.setProperty('--glass-y', '0%');
+  }, [cancelGlassPointerFrame]);
 
   const openCelebration = useCallback((detail = {}) => {
     setCelebration({
@@ -155,11 +209,19 @@ function App() {
     };
   }, [loadDeferredSections]);
 
+  useEffect(() => () => {
+    cancelGlassPointerFrame();
+    pendingGlassPointerRef.current = null;
+  }, [cancelGlassPointerFrame]);
+
   return (
     <>
+      <TimeBackground />
       <div
         className={`container${!isOnline ? ' offline' : ''}${!configValid ? ' config-invalid' : ''}`}
         id="payment-container"
+        onPointerMove={handleGlassPointerMove}
+        onPointerLeave={resetGlassPointer}
       >
         <MoneyRain
           theme={appearance.animationTheme}
