@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 
 import Header from './components/Header';
 import MoneyRain from './components/MoneyRain';
 import TimeBackground from './components/TimeBackground';
+import WeatherRain from './components/WeatherRain';
 import MainContent from './components/MainContent';
 import CelebrationPopup from './components/CelebrationPopup';
 import useAppearance from './hooks/useAppearance';
@@ -217,6 +218,7 @@ function App() {
   return (
     <>
       <TimeBackground />
+      <WeatherRain />
       <div
         className={`container${!isOnline ? ' offline' : ''}${!configValid ? ' config-invalid' : ''}`}
         id="payment-container"

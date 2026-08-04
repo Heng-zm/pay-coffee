@@ -17,6 +17,9 @@ export const PUBLIC_RUNTIME_DEFAULTS = Object.freeze({
   websiteVisitNotifyEnabled: true,
   websiteVisitEndpoint: '/api/website/visit',
   supportersEndpoint: '/api/supporters',
+  weatherEndpoint: 'https://api.open-meteo.com/v1/forecast',
+  weatherRainEnabled: true,
+  weatherRefreshMs: 15 * 60 * 1000,
   supportersRefreshMs: 60000,
   maxSupporters: 100,
   showSupporters: true,
@@ -167,6 +170,19 @@ const config = {
     ),
     visitCooldownMinutes: parsePositiveInt(process.env.REACT_APP_WEBSITE_VISIT_COOLDOWN_MINUTES, 30, 1),
     requestTimeoutMs: parsePositiveInt(process.env.REACT_APP_NOTIFICATION_TIMEOUT_MS, 6000, 1000),
+  },
+
+  weather: {
+    rainEnabled: envBoolean(
+      process.env.REACT_APP_WEATHER_RAIN_ENABLED,
+      PUBLIC_RUNTIME_DEFAULTS.weatherRainEnabled,
+    ),
+    endpoint: process.env.REACT_APP_WEATHER_ENDPOINT || PUBLIC_RUNTIME_DEFAULTS.weatherEndpoint,
+    refreshMs: parsePositiveInt(
+      process.env.REACT_APP_WEATHER_REFRESH_MS,
+      PUBLIC_RUNTIME_DEFAULTS.weatherRefreshMs,
+      5 * 60 * 1000,
+    ),
   },
 };
 

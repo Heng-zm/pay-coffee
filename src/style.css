@@ -3280,6 +3280,105 @@ body::after {
 }
 
 /* ==========================================================
+   v4.3.0 local weather rain layer
+   ========================================================== */
+
+.weather-rain-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+.weather-rain-layer::before,
+.weather-rain-layer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.weather-rain-layer::before {
+  background: linear-gradient(180deg, rgba(39, 65, 88, 0.10), transparent 36%, rgba(61, 103, 131, 0.08));
+}
+
+.weather-rain-layer::after {
+  top: auto;
+  height: 24%;
+  background: linear-gradient(180deg, transparent, rgba(128, 177, 202, 0.10));
+  filter: blur(18px);
+}
+
+.weather-rain-drop {
+  position: absolute;
+  top: -18vh;
+  left: var(--rain-left);
+  width: 1.2px;
+  height: var(--rain-length);
+  border-radius: 999px;
+  background: linear-gradient(180deg, transparent, rgba(218, 239, 252, 0.92));
+  opacity: 0;
+  filter: drop-shadow(0 0 2px rgba(175, 218, 241, 0.34));
+  will-change: transform, opacity;
+  animation: weatherRainFall var(--rain-duration) linear var(--rain-delay) infinite;
+}
+
+.weather-rain-layer.rain-light .weather-rain-drop:nth-child(n + 25) {
+  display: none;
+}
+
+.weather-rain-layer.rain-medium .weather-rain-drop:nth-child(n + 41) {
+  display: none;
+}
+
+.weather-rain-layer.rain-heavy .weather-rain-drop {
+  width: 1.6px;
+  filter: drop-shadow(0 0 3px rgba(175, 218, 241, 0.44));
+}
+
+[data-weather-rain]:not([data-weather-rain='none']) .time-sky-clouds {
+  opacity: 0.88;
+  filter: saturate(0.72) brightness(0.84);
+}
+
+[data-weather-rain]:not([data-weather-rain='none']) .time-sky-background::before {
+  background:
+    linear-gradient(180deg, rgba(24, 43, 60, 0.16), transparent 48%),
+    radial-gradient(circle at 50% -10%, transparent 34%, rgba(13, 27, 45, 0.14) 100%);
+}
+
+@keyframes weatherRainFall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -18vh, 0) rotate(-8deg);
+  }
+  8% { opacity: var(--rain-opacity); }
+  88% { opacity: var(--rain-opacity); }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--rain-drift), 126vh, 0) rotate(-8deg);
+  }
+}
+
+@media (max-width: 700px) {
+  .weather-rain-layer .weather-rain-drop:nth-child(n + 33) {
+    display: none;
+  }
+
+  .weather-rain-layer::before {
+    background: linear-gradient(180deg, rgba(39, 65, 88, 0.08), transparent 42%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .weather-rain-layer {
+    display: none !important;
+  }
+}
+
+/* ==========================================================
    v4.0.0 responsive liquid glass + layered snow drops
    ========================================================== */
 
