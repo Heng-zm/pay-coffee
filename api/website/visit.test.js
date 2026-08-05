@@ -60,6 +60,37 @@ describe('website visit API', () => {
     expect(response.body.error).toMatch(/must be an object/i);
   });
 
+  test('accepts the legacy nested notification envelope', async () => {
+    const response = createResponse();
+
+    await handler(createRequest({
+      event: 'website_visit',
+      payload: { event: 'website_visit', url: 'https://example.com' },
+    }), response);
+
+    expect(response.statusCode).toBe(500);
+    expect(response.body.error).toMatch(/environment variables are missing/i);
+  });
+
+  test('accepts the legacy binary-json envelope', async () => {
+    const response = createResponse();
+    const json = Buffer.from(JSON.stringify({
+      event: 'website_visit',
+      payload: { event: 'website_visit', url: 'https://example.com' },
+    }), 'utf8');
+    const payloadBinary = Array.from(json, (byte) => byte.toString(2).padStart(8, '0')).join('');
+
+    await handler(createRequest({
+      event: 'website_visit',
+      encrypted: true,
+      encryption: 'binary-json-v1',
+      payloadBinary,
+    }), response);
+
+    expect(response.statusCode).toBe(500);
+    expect(response.body.error).toMatch(/environment variables are missing/i);
+  });
+
   test('reports upstream failures as a gateway error', async () => {
     process.env.TELEGRAM_BOT_TOKEN = 'token';
     process.env.TELEGRAM_CHAT_ID = 'chat';

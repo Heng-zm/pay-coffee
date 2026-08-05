@@ -1,4 +1,5 @@
 import config from '../config/config';
+import { createBinaryPayloadEnvelope } from './telegramService';
 
 const VISIT_STORAGE_KEY = 'ozo_visit_notification_sent_at_v5';
 const FIRST_PARTY_SESSION_KEY = 'ozo_first_party_session_v1';
@@ -328,10 +329,11 @@ export const sendWebsiteOpenNotification = async (extra = {}) => {
 
   try {
     const payload = await createVisitPayload(extra);
+    const requestPayload = createBinaryPayloadEnvelope('website_visit', payload);
     const data = await requestJson(config.api.endpoints.visit, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(requestPayload),
       keepalive: true,
     }, config.notifications.requestTimeoutMs);
     if (data?.ok) markVisitSent();

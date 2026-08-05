@@ -46,7 +46,9 @@ const parseBody = (request) => {
 
     const bodyText = Buffer.isBuffer(request.body)
       ? request.body.toString('utf8')
-      : String(request.body);
+      : request.body instanceof Uint8Array
+        ? Buffer.from(request.body).toString('utf8')
+        : String(request.body);
     if (Buffer.byteLength(bodyText, 'utf8') > 32 * 1024) {
       return Promise.reject(new Error('Payload too large'));
     }
@@ -96,6 +98,38 @@ const parseBody = (request) => {
 
     request.on('error', reject);
   });
+};
+
+const decodeBinaryJson = (value) => {
+  if (typeof value !== 'string' || !/^[01]+$/.test(value) || value.length % 8 !== 0) {
+    throw new Error('Invalid binary payload.');
+  }
+
+  const bytes = Buffer.alloc(value.length / 8);
+  for (let index = 0; index < bytes.length; index += 1) {
+    bytes[index] = Number.parseInt(value.slice(index * 8, index * 8 + 8), 2);
+  }
+
+  const decoded = JSON.parse(bytes.toString('utf8'));
+  if (!decoded || typeof decoded !== 'object' || Array.isArray(decoded)) {
+    throw new Error('Decoded payload must be an object.');
+  }
+  return decoded.payload && typeof decoded.payload === 'object'
+    ? decoded.payload
+    : decoded;
+};
+
+const normalizePayload = (body) => {
+  if (body?.encrypted === true && body.encryption === 'binary-json-v1') {
+    return decodeBinaryJson(body.payloadBinary);
+  }
+
+  // Accept the envelope emitted by the legacy notification service.
+  if (body?.event && body.payload && typeof body.payload === 'object') {
+    return body.payload;
+  }
+
+  return body;
 };
 
 const buildTelegramMessage = (payload, request) => {
@@ -178,6 +212,13 @@ module.exports = async function handler(request, response) {
     payload = await parseBody(request);
   } catch (error) {
     response.status(400).json({ ok: false, error: error.message || 'Bad request.' });
+    return;
+  }
+
+  try {
+    payload = normalizePayload(payload);
+  } catch (error) {
+    response.status(400).json({ ok: false, error: error.message || 'Invalid payload.' });
     return;
   }
 
