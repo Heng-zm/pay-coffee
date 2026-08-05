@@ -13,6 +13,7 @@ jest.mock('./services/backendService', () => ({
 }));
 
 let intersectionCallback;
+let originalGeolocation;
 
 class MockIntersectionObserver {
   constructor(callback) {
@@ -26,6 +27,11 @@ class MockIntersectionObserver {
 
 beforeEach(() => {
   jest.useFakeTimers();
+  originalGeolocation = window.navigator.geolocation;
+  Object.defineProperty(window.navigator, 'geolocation', {
+    configurable: true,
+    value: { getCurrentPosition: jest.fn() },
+  });
   window.IntersectionObserver = MockIntersectionObserver;
   window.requestIdleCallback = (callback) => window.setTimeout(callback, 0);
   window.cancelIdleCallback = (id) => window.clearTimeout(id);
@@ -39,6 +45,10 @@ afterEach(() => {
   delete window.IntersectionObserver;
   delete window.requestIdleCallback;
   delete window.cancelIdleCallback;
+  Object.defineProperty(window.navigator, 'geolocation', {
+    configurable: true,
+    value: originalGeolocation,
+  });
 });
 
 const revealDeferredSections = async () => {
@@ -75,4 +85,10 @@ test('uses automatic system appearance without a manual Appearance button', () =
 
   expect(screen.queryByRole('button', { name: /appearance/i })).not.toBeInTheDocument();
   expect(document.documentElement.dataset.themePreference).toBe('system');
+});
+
+test('does not request the visitor location', () => {
+  render(<App />);
+
+  expect(window.navigator.geolocation.getCurrentPosition).not.toHaveBeenCalled();
 });

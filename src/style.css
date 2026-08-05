@@ -4162,3 +4162,10 @@ body::after {
     will-change: auto;
   }
 }
+
+/* Keep ambient decoration static so it does not consume CPU/GPU while idle. */
+body::before,
+body::after,
+.container::after {
+  animation: none !important;
+}

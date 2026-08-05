@@ -1,6 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
-
-const STAR_COUNT = 52;
+import React, { useEffect, useState } from 'react';
 
 export const getTimePhase = (date = new Date()) => {
   const hour = date.getHours() + date.getMinutes() / 60;
@@ -47,26 +45,8 @@ export const getTimeScene = (date = new Date()) => {
   };
 };
 
-const createStars = () => Array.from({ length: STAR_COUNT }, (_, index) => {
-  const size = 2 + (index % 3);
-  const opacity = 0.34 + (index % 5) * 0.12;
-
-  return {
-    id: `sky-star-${index}`,
-    left: `${(index * 37 + 11) % 100}%`,
-    top: `${(index * 53 + 7) % 78}%`,
-    size: `${size}px`,
-    glow: `${(size * 2.4).toFixed(1)}px`,
-    delay: `${-((index * 0.37) % 4.8).toFixed(2)}s`,
-    duration: `${(2.4 + (index % 7) * 0.42).toFixed(2)}s`,
-    opacity: opacity.toFixed(2),
-    dimOpacity: (opacity * 0.46).toFixed(2),
-  };
-});
-
 const TimeBackground = () => {
   const [scene, setScene] = useState(() => getTimeScene());
-  const stars = useMemo(createStars, []);
   const { phase } = scene;
 
   useEffect(() => {
@@ -116,39 +96,8 @@ const TimeBackground = () => {
         '--sky-orb-y': `${scene.orbY.toFixed(2)}%`,
       }}
     >
-      <div className="time-sky-stars">
-        {stars.map((star) => (
-          <span
-            key={star.id}
-            className="time-sky-star"
-            style={{
-              '--star-left': star.left,
-              '--star-top': star.top,
-              '--star-size': star.size,
-              '--star-glow': star.glow,
-              '--star-delay': star.delay,
-              '--star-duration': star.duration,
-              '--star-opacity': star.opacity,
-              '--star-dim-opacity': star.dimOpacity,
-            }}
-          />
-        ))}
-      </div>
-      <div className="time-sky-shooting-stars">
-        <span />
-        <span />
-        <span />
-      </div>
-      <div className="time-sky-clouds">
-        <span className="time-sky-cloud time-sky-cloud-one" />
-        <span className="time-sky-cloud time-sky-cloud-two" />
-        <span className="time-sky-cloud time-sky-cloud-three" />
-        <span className="time-sky-cloud time-sky-cloud-four" />
-        <span className="time-sky-cloud time-sky-cloud-five" />
-      </div>
       <span className="time-sky-orb" />
       <span className="time-sky-horizon" />
-      <span className="time-sky-haze" />
     </div>
   );
 };
