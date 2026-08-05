@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import Header from './components/Header';
-import TimeBackground from './components/TimeBackground';
+import MoneyRain from './components/MoneyRain';
 import MainContent from './components/MainContent';
 import CelebrationPopup from './components/CelebrationPopup';
 import useAppearance from './hooks/useAppearance';
@@ -72,7 +72,7 @@ function App() {
     title: 'Thank you so much!',
     message: 'Your support means a lot to OZO. DESIGNER.',
   });
-  useAppearance();
+  const appearance = useAppearance();
 
   const openCelebration = useCallback((detail = {}) => {
     setCelebration({
@@ -100,7 +100,7 @@ function App() {
     const timer = window.setTimeout(() => {
       if (notificationStartedRef.current) return;
       notificationStartedRef.current = true;
-      Promise.resolve(sendWebsiteOpenNotification()).catch(() => undefined);
+      sendWebsiteOpenNotification().catch(() => undefined);
     }, 700);
 
     return () => window.clearTimeout(timer);
@@ -157,11 +157,16 @@ function App() {
 
   return (
     <>
-      <TimeBackground />
       <div
         className={`container${!isOnline ? ' offline' : ''}${!configValid ? ' config-invalid' : ''}`}
         id="payment-container"
       >
+        <MoneyRain
+          theme={appearance.animationTheme}
+          paused={celebration.open}
+          className="container-particle-overlay"
+        />
+
         <Header />
 
         {!configValid && (

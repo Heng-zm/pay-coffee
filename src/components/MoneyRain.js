@@ -2,24 +2,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 
 const MONEY_SYMBOLS = ['$', '៛'];
 const PARTICLE_COUNTS = {
-  money: { desktop: 24, tablet: 18, mobile: 12 },
-  snow: { desktop: 34, tablet: 24, mobile: 18 },
+  money: { desktop: 34, tablet: 24, mobile: 16 },
+  snow: { desktop: 46, tablet: 32, mobile: 22 },
 };
 
-const createSeededRandom = (seed) => {
-  let state = seed >>> 0;
-
-  return () => {
-    state += 0x6D2B79F5;
-    let value = state;
-    value = Math.imul(value ^ (value >>> 15), value | 1);
-    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
-    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
-  };
-};
-
-const randomBetween = (random, min, max) => random() * (max - min) + min;
-const randomPick = (random, items) => items[Math.floor(random() * items.length)];
+const randomBetween = (min, max) => Math.random() * (max - min) + min;
+const randomPick = (items) => items[Math.floor(Math.random() * items.length)];
 
 const getViewportSize = () => {
   if (window.innerWidth <= 430) return 'mobile';
@@ -47,73 +35,27 @@ const getAnimationPreference = (theme, paused) => {
   };
 };
 
-const createMoneyItems = (count) => Array.from({ length: count }, (_, index) => {
-  const random = createSeededRandom(4103 + index * 7919);
-  const depth = randomPick(random, ['far', 'mid', 'mid', 'near']);
-  const duration = randomBetween(random, 17, 29);
-  const direction = random() > 0.5 ? 1 : -1;
-  const sway = Math.round(randomBetween(random, 18, 46) * -direction);
-  const spin = Math.round(randomBetween(random, 120, 280) * direction);
+const createMoneyItems = (count) => Array.from({ length: count }, (_, index) => ({
+  id: `money-${index}`,
+  symbol: randomPick(MONEY_SYMBOLS),
+  left: `${randomBetween(-8, 108).toFixed(2)}%`,
+  size: `${Math.round(randomBetween(12, 21))}px`,
+  duration: `${randomBetween(18, 31).toFixed(2)}s`,
+  delay: `${randomBetween(-31, 0).toFixed(2)}s`,
+  drift: `${Math.round(randomBetween(-68, 68))}px`,
+  rotate: `${Math.round(randomBetween(-190, 190))}deg`,
+  opacity: randomBetween(0.10, 0.22).toFixed(2),
+}));
 
-  return {
-    id: `money-${index}`,
-    symbol: randomPick(random, MONEY_SYMBOLS),
-    shape: index % 3 === 0 ? 'coin' : 'note',
-    depth,
-    left: `${randomBetween(random, -5, 105).toFixed(2)}%`,
-    size: `${Math.round(randomBetween(random, 12, 21))}px`,
-    duration: `${duration.toFixed(2)}s`,
-    delay: `${(-randomBetween(random, 0, duration)).toFixed(2)}s`,
-    drift: `${Math.round(randomBetween(random, 30, 96) * direction)}px`,
-    sway: `${sway}px`,
-    reverseSway: `${Math.round(sway * -0.45)}px`,
-    rotate: `${Math.round(randomBetween(random, -35, 35))}deg`,
-    spin: `${spin}deg`,
-    spinQuarter: `${Math.round(spin * 0.25)}deg`,
-    spinHalf: `${Math.round(spin * 0.52)}deg`,
-    spinThreeQuarter: `${Math.round(spin * 0.78)}deg`,
-    scale: randomBetween(random, 0.72, 1.12).toFixed(2),
-    blur: depth === 'far' ? '1.2px' : depth === 'mid' ? '0.35px' : '0px',
-    opacity: randomBetween(
-      random,
-      depth === 'far' ? 0.06 : 0.10,
-      depth === 'near' ? 0.20 : 0.15,
-    ).toFixed(2),
-  };
-});
-
-const createSnowItems = (count) => Array.from({ length: count }, (_, index) => {
-  const random = createSeededRandom(9209 + index * 6271);
-  const depth = randomPick(random, ['far', 'far', 'mid', 'mid', 'near']);
-  const shape = index % 7 === 0 ? 'crystal' : index % 3 === 0 ? 'drop' : 'soft';
-  const duration = depth === 'near'
-    ? randomBetween(random, 9, 14)
-    : depth === 'far'
-      ? randomBetween(random, 18, 27)
-      : randomBetween(random, 13, 20);
-  const sway = Math.round(randomBetween(random, -38, 38));
-  const spin = Math.round(randomBetween(random, 80, 240) * (random() > 0.5 ? 1 : -1));
-
-  return {
-    id: `snow-${index}`,
-    depth,
-    shape,
-    left: `${randomBetween(random, -4, 104).toFixed(2)}%`,
-    size: `${Math.round(randomBetween(random, depth === 'far' ? 3 : 5, depth === 'near' ? 12 : 9))}px`,
-    duration: `${duration.toFixed(2)}s`,
-    delay: `${(-randomBetween(random, 0, duration)).toFixed(2)}s`,
-    drift: `${Math.round(randomBetween(random, -76, 76))}px`,
-    sway: `${sway}px`,
-    reverseSway: `${Math.round(sway * -0.6)}px`,
-    spin: `${spin}deg`,
-    spinQuarter: `${Math.round(spin * 0.34)}deg`,
-    spinHalf: `${Math.round(spin * 0.68)}deg`,
-    scale: randomBetween(random, 0.7, 1.2).toFixed(2),
-    blur: depth === 'far' ? '1.1px' : depth === 'mid' ? '0.25px' : '0px',
-    opacity: randomBetween(random, 0.18, 0.48).toFixed(2),
-    glintDelay: `${(-randomBetween(random, 0, 4)).toFixed(2)}s`,
-  };
-});
+const createSnowItems = (count) => Array.from({ length: count }, (_, index) => ({
+  id: `snow-${index}`,
+  left: `${randomBetween(-6, 106).toFixed(2)}%`,
+  size: `${Math.round(randomBetween(4, 11))}px`,
+  duration: `${randomBetween(11, 19).toFixed(2)}s`,
+  delay: `${randomBetween(-19, 0).toFixed(2)}s`,
+  drift: `${Math.round(randomBetween(-90, 90))}px`,
+  opacity: randomBetween(0.22, 0.56).toFixed(2),
+}));
 
 const MoneyRain = React.memo(({ theme = 'money', paused = false, className = '' }) => {
   const [preference, setPreference] = useState(() => getAnimationPreference(theme, paused));
@@ -122,15 +64,7 @@ const MoneyRain = React.memo(({ theme = 'money', paused = false, className = '' 
     const motionMedia = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     let resizeTimer = null;
 
-    const updatePreference = () => {
-      const nextPreference = getAnimationPreference(theme, paused);
-      setPreference((currentPreference) => (
-        currentPreference.disabled === nextPreference.disabled
-        && currentPreference.count === nextPreference.count
-          ? currentPreference
-          : nextPreference
-      ));
-    };
+    const updatePreference = () => setPreference(getAnimationPreference(theme, paused));
     const handleResize = () => {
       window.clearTimeout(resizeTimer);
       resizeTimer = window.setTimeout(updatePreference, 160);
@@ -163,25 +97,14 @@ const MoneyRain = React.memo(({ theme = 'money', paused = false, className = '' 
       {items.map((item) => (
         <span
           key={item.id}
-          className={theme === 'snow'
-            ? `snowflake ambient-snow-particle snow-${item.shape} particle-${item.depth}`
-            : `money-flake ambient-money-particle money-${item.shape} particle-${item.depth}`}
+          className={theme === 'snow' ? 'snowflake' : 'money-flake optimized-money-flake'}
           style={{
             '--particle-left': item.left,
             '--particle-size': item.size,
             '--particle-duration': item.duration,
             '--particle-delay': item.delay,
             '--particle-drift': item.drift,
-            '--particle-sway': item.sway || '0px',
-            '--particle-reverse-sway': item.reverseSway || '0px',
             '--particle-rotate': item.rotate || '0deg',
-            '--particle-spin': item.spin || '220deg',
-            '--particle-spin-quarter': item.spinQuarter || '55deg',
-            '--particle-spin-half': item.spinHalf || '114deg',
-            '--particle-spin-three-quarter': item.spinThreeQuarter || '172deg',
-            '--particle-glint-delay': item.glintDelay || '0s',
-            '--particle-scale': item.scale || '1',
-            '--particle-blur': item.blur || '0px',
             '--particle-opacity': item.opacity,
           }}
         >

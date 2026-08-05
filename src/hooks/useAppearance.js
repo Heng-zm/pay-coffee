@@ -18,12 +18,17 @@ const getSystemMediaQuery = () => {
   return window.matchMedia(DARK_MODE_QUERY);
 };
 
+const getAnimationTheme = (resolvedTheme) => (
+  resolvedTheme === 'dark' ? 'snow' : 'money'
+);
+
 const applyAppearance = (resolvedTheme) => {
+  const animationTheme = getAnimationTheme(resolvedTheme);
   const root = document.documentElement;
 
   root.dataset.theme = resolvedTheme;
   root.dataset.themePreference = 'system';
-  root.dataset.animationTheme = 'off';
+  root.dataset.animationTheme = animationTheme;
   root.style.colorScheme = resolvedTheme;
 
   const themeColor = document.querySelector('meta[name="theme-color"]');
@@ -32,17 +37,23 @@ const applyAppearance = (resolvedTheme) => {
     resolvedTheme === 'dark' ? '#090d14' : '#e10a17',
   );
 
+  return animationTheme;
 };
 
 const useAppearance = () => {
   const [resolvedTheme, setResolvedTheme] = useState(getSystemTheme);
+  const [animationTheme, setAnimationTheme] = useState(() => (
+    getAnimationTheme(getSystemTheme())
+  ));
+
   useEffect(() => {
     const mediaQuery = getSystemMediaQuery();
 
     const updateFromSystem = () => {
       const nextTheme = mediaQuery?.matches ? 'dark' : 'light';
-      applyAppearance(nextTheme);
+      const nextAnimation = applyAppearance(nextTheme);
       setResolvedTheme(nextTheme);
+      setAnimationTheme(nextAnimation);
     };
 
     updateFromSystem();
@@ -74,7 +85,7 @@ const useAppearance = () => {
   return {
     theme: 'system',
     resolvedTheme,
-    animationTheme: 'off',
+    animationTheme,
   };
 };
 

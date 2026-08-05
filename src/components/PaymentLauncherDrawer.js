@@ -3,9 +3,6 @@ import { createPortal } from 'react-dom';
 
 const DRAG_CLOSE_DISTANCE = 82;
 const TAP_DISTANCE = 8;
-const getPointerY = (event, fallback = 0) => (
-  Number.isFinite(event.clientY) ? event.clientY : fallback
-);
 
 const PaymentLauncherDrawer = ({ bank, open, onClose }) => {
   const titleId = useId();
@@ -60,18 +57,16 @@ const PaymentLauncherDrawer = ({ bank, open, onClose }) => {
     if (event.button !== undefined && event.button !== 0) return;
 
     draggingRef.current = true;
-    const pointerY = getPointerY(event);
-    startYRef.current = pointerY;
-    latestYRef.current = pointerY;
+    startYRef.current = event.clientY;
+    latestYRef.current = event.clientY;
     event.currentTarget.setPointerCapture?.(event.pointerId);
   };
 
   const handlePointerMove = (event) => {
     if (!draggingRef.current) return;
 
-    const pointerY = getPointerY(event, latestYRef.current);
-    latestYRef.current = pointerY;
-    const distance = Math.max(0, pointerY - startYRef.current);
+    latestYRef.current = event.clientY;
+    const distance = Math.max(0, event.clientY - startYRef.current);
     setDragOffset(distance);
   };
 
@@ -81,9 +76,7 @@ const PaymentLauncherDrawer = ({ bank, open, onClose }) => {
     draggingRef.current = false;
     event.currentTarget.releasePointerCapture?.(event.pointerId);
 
-    const pointerY = getPointerY(event, latestYRef.current);
-    latestYRef.current = pointerY;
-    const distance = Math.max(0, pointerY - startYRef.current);
+    const distance = Math.max(0, latestYRef.current - startYRef.current);
 
     if (distance <= TAP_DISTANCE || distance >= DRAG_CLOSE_DISTANCE) {
       onClose?.();

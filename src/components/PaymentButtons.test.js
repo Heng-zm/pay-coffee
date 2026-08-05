@@ -78,7 +78,8 @@ test('closes the drawer with one tap on the backdrop', () => {
   render(<PaymentButtons />);
 
   fireEvent.click(screen.getByRole('button', { name: /open ABA payment app/i }));
-  const backdrop = screen.getByRole('presentation');
+  const dialog = screen.getByRole('dialog', { name: /ABA/i });
+  const backdrop = dialog.parentElement?.parentElement;
 
   fireEvent.pointerDown(backdrop);
 

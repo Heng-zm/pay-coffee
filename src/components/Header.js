@@ -22,7 +22,7 @@ const Header = React.memo(() => {
               className="header-money-sticker"
               aria-hidden="true"
               loading="eager"
-              fetchpriority="low"
+              fetchPriority="high"
               decoding="async"
               width="112"
               height="112"

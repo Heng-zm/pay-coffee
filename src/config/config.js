@@ -1,9 +1,9 @@
 /**
  * Public React configuration.
  *
- * Never put Telegram tokens, Supabase secrets, admin credentials, or hashing
- * salts in this file. Visit data is minimized in the
- * browser and sent only to the configured API over HTTPS in production.
+ * Never put Telegram tokens, Supabase secrets, the RSA private key, admin
+ * credentials, or hashing salts in this file. Visit data is encrypted with a
+ * backend public key before it leaves the browser.
  */
 
 const DEFAULT_ABA_PAYMENT_URL = 'https://pay.ababank.com/oRF8/46g8eilb';
@@ -11,15 +11,11 @@ const DEFAULT_WING_PAYMENT_URL = 'https://wingmoney.app.link/Ir9xtksOs4b';
 const DEFAULT_ACLEDA_PAYMENT_URL = 'https://acledabank.com.kh/acleda?payment_data=qWY5B2SAUfIhLblxzOtfu5ckLzMHjaSki6Ru0bsOyNK+ylPBgZ0sHH6BeGUscKoEaK6msRM5QuN4T4WvLq020epHT+1WVUtpGCJww3z3aBbPU5LTa09U4Zu9tLeWNUNQnRD7vTxOdM8auhzZmg63PYThaYmyhlmDqJK2hc3hEEU0bJem9tWLx2aNrjGQd0/cPHZptX2v3GDs729jsB9oFdFwP2Hv+8k64jKEArZgUIGuhVdBSU1urPG3y444m/Vo&key=khqr';
 
 export const PUBLIC_RUNTIME_DEFAULTS = Object.freeze({
-  // An empty base keeps the bundled Vercel functions same-origin. Set
-  // REACT_APP_BACKEND_URL when the API is hosted separately.
-  backendUrl: '',
+  backendUrl: 'http://localhost:8000',
   websiteVisitNotifyEnabled: true,
   websiteVisitEndpoint: '/api/website/visit',
+  visitPublicKeyEndpoint: '/api/website/public-key',
   supportersEndpoint: '/api/supporters',
-  weatherEndpoint: 'https://api.open-meteo.com/v1/forecast',
-  weatherRainEnabled: true,
-  weatherRefreshMs: 15 * 60 * 1000,
   supportersRefreshMs: 60000,
   maxSupporters: 100,
   showSupporters: true,
@@ -82,6 +78,9 @@ const config = {
     endpoints: {
       visit: buildBackendUrl(
         process.env.REACT_APP_WEBSITE_VISIT_ENDPOINT || PUBLIC_RUNTIME_DEFAULTS.websiteVisitEndpoint,
+      ),
+      visitPublicKey: buildBackendUrl(
+        process.env.REACT_APP_VISIT_PUBLIC_KEY_ENDPOINT || PUBLIC_RUNTIME_DEFAULTS.visitPublicKeyEndpoint,
       ),
       supporters: buildBackendUrl(
         process.env.REACT_APP_SUPPORTERS_ENDPOINT || PUBLIC_RUNTIME_DEFAULTS.supportersEndpoint,
@@ -170,19 +169,6 @@ const config = {
     ),
     visitCooldownMinutes: parsePositiveInt(process.env.REACT_APP_WEBSITE_VISIT_COOLDOWN_MINUTES, 30, 1),
     requestTimeoutMs: parsePositiveInt(process.env.REACT_APP_NOTIFICATION_TIMEOUT_MS, 6000, 1000),
-  },
-
-  weather: {
-    rainEnabled: envBoolean(
-      process.env.REACT_APP_WEATHER_RAIN_ENABLED,
-      PUBLIC_RUNTIME_DEFAULTS.weatherRainEnabled,
-    ),
-    endpoint: process.env.REACT_APP_WEATHER_ENDPOINT || PUBLIC_RUNTIME_DEFAULTS.weatherEndpoint,
-    refreshMs: parsePositiveInt(
-      process.env.REACT_APP_WEATHER_REFRESH_MS,
-      PUBLIC_RUNTIME_DEFAULTS.weatherRefreshMs,
-      5 * 60 * 1000,
-    ),
   },
 };
 
