@@ -110,10 +110,12 @@ const normalizeSupporter = (item, index) => {
 };
 
 const getSupabaseKey = (env) => (
-  env.SUPABASE_PUBLISHABLE_KEY
-  || env.SUPABASE_ANON_KEY
+  // A service/secret key bypasses RLS, so prefer it when present. Otherwise
+  // fall back to the public publishable key (which requires an anon grant).
+  env.SUPABASE_SERVICE_ROLE_KEY
   || env.SUPABASE_SECRET_KEY
-  || env.SUPABASE_SERVICE_ROLE_KEY
+  || env.SUPABASE_PUBLISHABLE_KEY
+  || env.SUPABASE_ANON_KEY
   || ''
 );
 
