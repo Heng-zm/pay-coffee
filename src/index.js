@@ -1,3 +1,4 @@
+import { Analytics } from '@vercel/analytics/react';
 import './appearanceBootstrap';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
@@ -17,6 +18,7 @@ root.render(
   <React.StrictMode>
     <ErrorBoundary>
       <App />
+      <Analytics />
     </ErrorBoundary>
   </React.StrictMode>
 );
