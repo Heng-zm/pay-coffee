@@ -4,7 +4,7 @@
 #   cd workers/supporters
 #   npm install
 #   npx wrangler login
-#   npx wrangler secret put SUPABASE_ANON_KEY
+#   npx wrangler secret put SUPABASE_PUBLISHABLE_KEY
 #   npm run deploy
 #
 # The worker URL will look like:
@@ -22,9 +22,16 @@ enabled = true
 [vars]
 # Comma-separated list, or "*" for any origin. Add preview domains if needed.
 ALLOWED_ORIGIN = "https://pay-coffee-topaz.vercel.app,http://localhost:3000"
-SUPABASE_SUPPORTERS_TABLE = "supporters"
+SUPABASE_URL = "https://hwefrhiyxflnosqfsylp.supabase.co"
+SUPABASE_SUPPORTERS_TABLE = "donations"
 
-# Add SUPABASE_URL here or as a secret:
-#   npx wrangler secret put SUPABASE_URL
-# The anon key is the recommended choice for a public read-only endpoint.
-# SUPABASE_URL = "https://your-project.supabase.co"
+# Store the key as a secret, not in this file:
+#   npx wrangler secret put SUPABASE_PUBLISHABLE_KEY
+# SUPABASE_PUBLISHABLE_KEY = "sb_publishable_..."   # public read key
+#
+# A publishable key maps to the anon role, so the table needs:
+#   grant select on public.donations to anon;
+#   create policy "Public read donations" on public.donations
+#     for select to anon using (true);
+# (The policy is only needed when row level security is enabled.)
+

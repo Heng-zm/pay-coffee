@@ -18,7 +18,7 @@
 const DEFAULT_LIMIT = 100;
 const MAX_LIMIT = 100;
 const CACHE_SECONDS = 30;
-const SUPPORTER_FIELDS = 'id,name,amount,created_at';
+const SUPPORTER_FIELDS = '*';
 
 const BASE_CORS_HEADERS = Object.freeze({
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
@@ -82,37 +82,75 @@ const normalizeSupporter = (item, index) => {
 
   const amount = Number(item.amount ?? item.total ?? item.value ?? 0);
   const name = String(
-    item.name || item.full_name || item.display_name || item.username || '',
+    item.name || item.full_name || item.display_name || item.username || item.supporter_name || '',
   ).trim();
 
   if (!name || !Number.isFinite(amount) || amount <= 0) return null;
 
-  return {
+  const supporter = {
     id: item.id || `${name}-${amount}-${index}`,
     name,
     amount,
     created_at: item.created_at || item.createdAt || item.date || null,
   };
+
+  const currency = item.currency || item.currency_code;
+  if (currency) supporter.currency = String(currency).toUpperCase();
+
+  const message = item.message || item.note;
+  if (message) supporter.message = String(message);
+
+  const paymentMethod = item.payment_method || item.paymentMethod;
+  if (paymentMethod) supporter.payment_method = String(paymentMethod);
+
+  const avatarUrl = item.avatar_url || item.avatarUrl;
+  if (avatarUrl) supporter.avatar_url = String(avatarUrl);
+
+  return supporter;
+};
+
+const getSupabaseKey = (env) => (
+  env.SUPABASE_PUBLISHABLE_KEY
+  || env.SUPABASE_ANON_KEY
+  || env.SUPABASE_SECRET_KEY
+  || env.SUPABASE_SERVICE_ROLE_KEY
+  || ''
+);
+
+const buildSupabaseUrl = (env, limit, order) => {
+  const supabaseUrl = String(env.SUPABASE_URL || '').replace(/\/+$/, '');
+  const table = sanitizeTableName(env.SUPABASE_SUPPORTERS_TABLE);
+  const orderClause = order ? `&order=${order}` : '';
+  return `${supabaseUrl}/rest/v1/${table}?select=${SUPPORTER_FIELDS}${orderClause}&limit=${limit}`;
 };
 
 const fetchSupporters = async (env, limit) => {
   const supabaseUrl = String(env.SUPABASE_URL || '').replace(/\/+$/, '');
-  const supabaseKey = env.SUPABASE_ANON_KEY || env.SUPABASE_SERVICE_ROLE_KEY || '';
+  const supabaseKey = getSupabaseKey(env);
 
   if (!supabaseUrl || !supabaseKey) {
     return { supporters: [], source: 'empty' };
   }
 
-  const table = sanitizeTableName(env.SUPABASE_SUPPORTERS_TABLE);
-  const url = `${supabaseUrl}/rest/v1/${table}?select=${SUPPORTER_FIELDS}&order=amount.desc&limit=${limit}`;
+  const headers = {
+    apikey: supabaseKey,
+    Accept: 'application/json',
+  };
 
-  const response = await fetch(url, {
-    headers: {
-      apikey: supabaseKey,
-      Authorization: `Bearer ${supabaseKey}`,
-      Accept: 'application/json',
-    },
-  });
+  // Publishable keys (sb_publishable_...) only need the apikey header. JWTs
+  // and secret keys also accept a Bearer token.
+  if (!supabaseKey.startsWith('sb_publishable_')) {
+    headers.Authorization = `Bearer ${supabaseKey}`;
+  }
+
+  let response = await fetch(buildSupabaseUrl(env, limit, 'amount.desc'), { headers });
+
+  // Some projects name the column differently (for example `total`). A 400
+  // here usually means the ORDER BY column is missing, so retry unsorted.
+  if (response.status === 400) {
+    await response.text().catch(() => '');
+    response = await fetch(buildSupabaseUrl(env, limit, ''), { headers });
+  }
 
   if (!response.ok) {
     throw new Error(`Supabase returned ${response.status}`);

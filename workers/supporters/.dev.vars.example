@@ -1,0 +1,5 @@
+# Local values for `wrangler dev`. Copy to `.dev.vars` (gitignored).
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key
+SUPABASE_SUPPORTERS_TABLE=donations
+ALLOWED_ORIGIN=http://localhost:3000

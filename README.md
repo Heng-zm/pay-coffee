@@ -71,10 +71,27 @@ Deploy it once:
 cd workers/supporters
 npm install
 npx wrangler login
-npx wrangler secret put SUPABASE_ANON_KEY
-npx wrangler secret put SUPABASE_URL   # or set SUPABASE_URL in wrangler.toml
+npx wrangler secret put SUPABASE_PUBLISHABLE_KEY
 npm run deploy
 ```
+
+`SUPABASE_URL` and the table name are already set in `wrangler.toml`. The
+publishable key maps to Supabase's `anon` role, so that role needs read access
+to the table. Run this once in the Supabase SQL editor:
+
+```sql
+grant select on public.donations to anon;
+
+-- Required when row level security is enabled on the table:
+create policy "Public read donations"
+on public.donations
+for select
+to anon
+using (true);
+```
+
+If you would rather not expose the table to `anon`, skip the grant and set
+`SUPABASE_SERVICE_ROLE_KEY` as a worker secret instead (it bypasses RLS).
 
 Wrangler prints a URL like
 `https://pay-coffee-supporters.<your-subdomain>.workers.dev`. Then:
@@ -90,10 +107,11 @@ Worker variables (`wrangler.toml` `[vars]` or `wrangler secret put`):
 
 | Variable | Purpose |
 | --- | --- |
-| `SUPABASE_URL` | Supabase project URL |
-| `SUPABASE_ANON_KEY` | Public read key (recommended) |
-| `SUPABASE_SERVICE_ROLE_KEY` | Optional fallback when the anon key is not allowed |
-| `SUPABASE_SUPPORTERS_TABLE` | Table name, defaults to `supporters` |
+| `SUPABASE_URL` | Supabase project URL (set in `wrangler.toml`) |
+| `SUPABASE_PUBLISHABLE_KEY` | Public read key (`sb_publishable_...`) |
+| `SUPABASE_ANON_KEY` | Legacy alias for the publishable key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Optional; bypasses RLS without a public grant |
+| `SUPABASE_SUPPORTERS_TABLE` | Table name, defaults to `donations` |
 | `ALLOWED_ORIGIN` | Comma-separated origins, or `*` |
 
 Test it with:

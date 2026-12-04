@@ -129,3 +129,49 @@ test('hides upstream errors', async (t) => {
   assert.equal(response.status, 500);
   assert.equal(body.error, 'Failed to fetch supporters.');
 });
+
+test('uses only the apikey header for a publishable key', async (t) => {
+  const calls = mockSupabase(t, []);
+
+  await handleRequest(makeRequest(), {
+    ...env,
+    SUPABASE_ANON_KEY: undefined,
+    SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
+  });
+
+  assert.equal(calls[0].options.headers.apikey, 'sb_publishable_test');
+  assert.equal(calls[0].options.headers.Authorization, undefined);
+});
+
+test('retries without ORDER BY when the amount column is missing', async (t) => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+
+  globalThis.fetch = async (url) => {
+    calls.push(url);
+    if (calls.length === 1) {
+      return new Response(
+        JSON.stringify({ message: 'column donations.amount does not exist' }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+
+    return new Response(
+      JSON.stringify([{ id: 1, name: 'Sok', amount: 5 }]),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    );
+  };
+
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const response = await handleRequest(makeRequest(), env);
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(calls.length, 2);
+  assert.match(calls[0], /order=amount\.desc/);
+  assert.doesNotMatch(calls[1], /order=/);
+  assert.equal(body.supporters[0].name, 'Sok');
+});
