@@ -84,9 +84,12 @@ const config = {
       visitPublicKey: buildBackendUrl(
         process.env.REACT_APP_VISIT_PUBLIC_KEY_ENDPOINT || PUBLIC_RUNTIME_DEFAULTS.visitPublicKeyEndpoint,
       ),
-      supporters: buildBackendUrl(
-        process.env.REACT_APP_SUPPORTERS_ENDPOINT || PUBLIC_RUNTIME_DEFAULTS.supportersEndpoint,
-      ),
+      // Supporters are served by a Cloudflare Worker in production. Keep this
+      // independent of REACT_APP_BACKEND_URL so a leftover Render URL cannot
+      // silently keep being used. Leave the env var blank to fall back to the
+      // same-origin Vercel function.
+      supporters: process.env.REACT_APP_SUPPORTERS_ENDPOINT
+        || PUBLIC_RUNTIME_DEFAULTS.supportersEndpoint,
     },
   },
 

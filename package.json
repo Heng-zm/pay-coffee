@@ -22,7 +22,10 @@
     "test:src": "react-scripts test --watchAll=false",
     "test:api": "jest --config jest.api.config.js --runInBand",
     "test:all": "npm run test:src && npm run test:api",
-    "lint": "eslint src api --ext .js",
+    "lint": "eslint src api workers --ext .js",
+    "worker:dev": "npm --prefix workers/supporters run dev",
+    "worker:deploy": "npm --prefix workers/supporters run deploy",
+    "worker:test": "npm --prefix workers/supporters run test",
     "eject": "react-scripts eject"
   },
   "eslintConfig": {

@@ -1,0 +1,15 @@
+{
+  "name": "pay-coffee-supporters-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail",
+    "test": "node --test test"
+  },
+  "devDependencies": {
+    "wrangler": "^4.171.0"
+  }
+}

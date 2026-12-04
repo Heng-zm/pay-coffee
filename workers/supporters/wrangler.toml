@@ -1,0 +1,30 @@
+# Cloudflare Worker that serves the public supporters list.
+#
+# Deploy with:
+#   cd workers/supporters
+#   npm install
+#   npx wrangler login
+#   npx wrangler secret put SUPABASE_ANON_KEY
+#   npm run deploy
+#
+# The worker URL will look like:
+#   https://pay-coffee-supporters.<your-subdomain>.workers.dev
+# Set REACT_APP_SUPPORTERS_ENDPOINT to that URL + /api/supporters.
+
+name = "pay-coffee-supporters"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[vars]
+# Comma-separated list, or "*" for any origin. Add preview domains if needed.
+ALLOWED_ORIGIN = "https://pay-coffee-topaz.vercel.app,http://localhost:3000"
+SUPABASE_SUPPORTERS_TABLE = "supporters"
+
+# Add SUPABASE_URL here or as a secret:
+#   npx wrangler secret put SUPABASE_URL
+# The anon key is the recommended choice for a public read-only endpoint.
+# SUPABASE_URL = "https://your-project.supabase.co"

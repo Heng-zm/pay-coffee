@@ -8,6 +8,7 @@ payment panel.
 
 - React 18 + Create React App (`react-scripts` 5)
 - Static hosting on Vercel with serverless functions in `api/`
+- Cloudflare Worker in `workers/supporters` for the public supporters API
 - Supabase (optional) for the supporters list
 - Telegram bot (optional) for encrypted visit notifications
 - No external font request; the UI uses a local `Google Sans` → `Arial` stack
@@ -16,12 +17,15 @@ payment panel.
 
 ```bash
 npm install
-npm run dev        # local development server
-npm run build      # production build
-npm run test:src   # React tests
-npm run test:api   # API route tests (Node environment)
-npm run test:all   # both suites
-npm run lint       # ESLint for src and api
+npm run dev          # local development server
+npm run build        # production build
+npm run test:src     # React tests
+npm run test:api     # API route tests (Node environment)
+npm run test:all     # both suites
+npm run lint         # ESLint for src and api
+npm run worker:dev   # run the Cloudflare Worker locally (wrangler)
+npm run worker:test  # worker unit tests
+npm run worker:deploy
 ```
 
 ## Environment variables
@@ -33,7 +37,8 @@ with `REACT_APP_`; secrets belong only in the hosting provider's environment.
 
 | Variable | Purpose |
 | --- | --- |
-| `REACT_APP_BACKEND_URL` | Leave blank for same-origin `/api` (default). Set a full URL only for a separate backend. |
+| `REACT_APP_BACKEND_URL` | Visit API origin. Leave blank for same-origin `/api`. Do not point this at the old Render backend. |
+| `REACT_APP_SUPPORTERS_ENDPOINT` | Cloudflare Worker URL ending in `/api/supporters`. Leave blank to use the same-origin Vercel fallback. |
 | `REACT_APP_ABA_PAYMENT_URL` | ABA payment link |
 | `REACT_APP_ACLEDA_PAYMENT_URL` | ACLEDA payment link (may include `payment_data`) |
 | `REACT_APP_WING_PAYMENT_URL` | Wing payment link |
@@ -41,7 +46,7 @@ with `REACT_APP_`; secrets belong only in the hosting provider's environment.
 | `REACT_APP_WEBSITE_VISIT_NOTIFY_ENABLED` | Enable visit notifications |
 | `REACT_APP_DEBUG` | Log service errors in the browser console |
 
-### Server / Vercel
+### Server / Vercel (visit notifications)
 
 | Variable | Purpose |
 | --- | --- |
@@ -50,9 +55,55 @@ with `REACT_APP_`; secrets belong only in the hosting provider's environment.
 | `WEBSITE_VISIT_PRIVATE_KEY` | RSA private key for decrypting visit payloads |
 | `WEBSITE_VISIT_PUBLIC_KEY` | Optional; derived from the private key when omitted |
 | `WEBSITE_VISIT_ALLOWED_ORIGIN` | Origin allowed to POST visit events |
-| `SUPABASE_URL` | Supabase project URL |
-| `SUPABASE_ANON_KEY` or `SUPABASE_SERVICE_ROLE_KEY` | Supabase API key |
+| `SUPABASE_URL` | Only needed if you keep the same-origin Vercel fallback |
+| `SUPABASE_ANON_KEY` or `SUPABASE_SERVICE_ROLE_KEY` | Only needed for the fallback |
 | `SUPABASE_SUPPORTERS_TABLE` | Table name, defaults to `supporters` |
+
+## Supporters API (Cloudflare Worker)
+
+The public supporters list is served by `workers/supporters`. It replaces the
+old Render backend; the frontend calls it through
+`REACT_APP_SUPPORTERS_ENDPOINT`.
+
+Deploy it once:
+
+```bash
+cd workers/supporters
+npm install
+npx wrangler login
+npx wrangler secret put SUPABASE_ANON_KEY
+npx wrangler secret put SUPABASE_URL   # or set SUPABASE_URL in wrangler.toml
+npm run deploy
+```
+
+Wrangler prints a URL like
+`https://pay-coffee-supporters.<your-subdomain>.workers.dev`. Then:
+
+1. Set `REACT_APP_SUPPORTERS_ENDPOINT` in Vercel to
+   `https://pay-coffee-supporters.<your-subdomain>.workers.dev/api/supporters`.
+2. Make sure `REACT_APP_BACKEND_URL` is **empty** (or points only at a visit
+   backend) — the supporters endpoint no longer reads it, so a leftover Render
+   URL is ignored.
+3. Redeploy the site so the new environment variable is baked in.
+
+Worker variables (`wrangler.toml` `[vars]` or `wrangler secret put`):
+
+| Variable | Purpose |
+| --- | --- |
+| `SUPABASE_URL` | Supabase project URL |
+| `SUPABASE_ANON_KEY` | Public read key (recommended) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Optional fallback when the anon key is not allowed |
+| `SUPABASE_SUPPORTERS_TABLE` | Table name, defaults to `supporters` |
+| `ALLOWED_ORIGIN` | Comma-separated origins, or `*` |
+
+Test it with:
+
+```bash
+curl "https://pay-coffee-supporters.<your-subdomain>.workers.dev/api/supporters?limit=3"
+```
+
+The worker unit tests run with `npm run worker:test` (Node's test runner, no
+wrangler install required).
 
 ## Encrypted visit notifications
 
@@ -77,7 +128,8 @@ public-key route returns `503` and visit notifications are skipped safely.
   fragments are stripped.
 - The session id is hashed; the raw value never leaves the browser.
 - No Telegram or Supabase secret is present in the frontend bundle.
-- `robots.txt` disallows `/api/`, and API responses use `no-store`.
+- `robots.txt` disallows `/api/`; sensitive API responses use `no-store`, while
+  the public supporters list is cached at the edge for 30 seconds.
 
 ## Deployment
 
