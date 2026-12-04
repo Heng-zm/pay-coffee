@@ -18,6 +18,10 @@
     "dev": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",
+    "test:src": "react-scripts test --watchAll=false",
+    "test:api": "jest --config jest.api.config.js --runInBand",
+    "test:all": "npm run test:src && npm run test:api",
+    "lint": "eslint src api --ext .js",
     "eject": "react-scripts eject"
   },
   "eslintConfig": {

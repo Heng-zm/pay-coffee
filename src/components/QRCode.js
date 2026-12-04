@@ -15,7 +15,7 @@ const QRCode = React.memo(() => {
           alt="KHQR payment QR code"
           width="360"
           height="360"
-          fetchPriority="high"
+          fetchpriority="high"
           loading="eager"
           decoding="async"
           draggable="false"

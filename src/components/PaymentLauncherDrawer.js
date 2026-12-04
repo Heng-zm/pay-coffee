@@ -4,6 +4,12 @@ import { createPortal } from 'react-dom';
 const DRAG_CLOSE_DISTANCE = 82;
 const TAP_DISTANCE = 8;
 
+// jsdom and some older browsers do not populate clientY on pointer events.
+// Falling back to 0 keeps tap/drag gestures working instead of producing NaN.
+const getPointerY = (event, fallback = 0) => (
+  Number.isFinite(event.clientY) ? event.clientY : fallback
+);
+
 const PaymentLauncherDrawer = ({ bank, open, onClose }) => {
   const titleId = useId();
   const descriptionId = useId();
@@ -57,16 +63,18 @@ const PaymentLauncherDrawer = ({ bank, open, onClose }) => {
     if (event.button !== undefined && event.button !== 0) return;
 
     draggingRef.current = true;
-    startYRef.current = event.clientY;
-    latestYRef.current = event.clientY;
+    const pointerY = getPointerY(event);
+    startYRef.current = pointerY;
+    latestYRef.current = pointerY;
     event.currentTarget.setPointerCapture?.(event.pointerId);
   };
 
   const handlePointerMove = (event) => {
     if (!draggingRef.current) return;
 
-    latestYRef.current = event.clientY;
-    const distance = Math.max(0, event.clientY - startYRef.current);
+    const pointerY = getPointerY(event, latestYRef.current);
+    latestYRef.current = pointerY;
+    const distance = Math.max(0, pointerY - startYRef.current);
     setDragOffset(distance);
   };
 
@@ -136,6 +144,15 @@ const PaymentLauncherDrawer = ({ bank, open, onClose }) => {
               <code className="bank-drawer-url" title={bank.url}>{bank.url}</code>
             </div>
           </div>
+
+          <a
+            className="bank-drawer-manual-link"
+            href={bank.url}
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={(event) => event.stopPropagation()}
+          >
+            Trouble opening? Open the payment link
+          </a>
 
           <p id={descriptionId} className="sr-only">
             Payment app launcher. Tap the sheet, tap outside it, press Escape, or swipe down to close.

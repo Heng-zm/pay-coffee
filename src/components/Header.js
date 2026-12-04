@@ -10,7 +10,7 @@ const Header = React.memo(() => {
       <div className="header-main">
         <div className="header-brand-block">
           <span className="header-eyebrow">Support my creative work</span>
-          <span className="header-brand">OZO. DESIGNER</span>
+          <h1 className="header-brand">OZO. DESIGNER</h1>
           <span className="header-khqr-logo" aria-label="KHQR payment supported">KHQR</span>
         </div>
 
@@ -22,7 +22,7 @@ const Header = React.memo(() => {
               className="header-money-sticker"
               aria-hidden="true"
               loading="eager"
-              fetchPriority="high"
+              fetchpriority="high"
               decoding="async"
               width="112"
               height="112"

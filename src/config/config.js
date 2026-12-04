@@ -11,7 +11,9 @@ const DEFAULT_WING_PAYMENT_URL = 'https://wingmoney.app.link/Ir9xtksOs4b';
 const DEFAULT_ACLEDA_PAYMENT_URL = 'https://acledabank.com.kh/acleda?payment_data=qWY5B2SAUfIhLblxzOtfu5ckLzMHjaSki6Ru0bsOyNK+ylPBgZ0sHH6BeGUscKoEaK6msRM5QuN4T4WvLq020epHT+1WVUtpGCJww3z3aBbPU5LTa09U4Zu9tLeWNUNQnRD7vTxOdM8auhzZmg63PYThaYmyhlmDqJK2hc3hEEU0bJem9tWLx2aNrjGQd0/cPHZptX2v3GDs729jsB9oFdFwP2Hv+8k64jKEArZgUIGuhVdBSU1urPG3y444m/Vo&key=khqr';
 
 export const PUBLIC_RUNTIME_DEFAULTS = Object.freeze({
-  backendUrl: 'http://localhost:8000',
+  // An empty value means "same origin", which is correct for the Vercel
+  // deployment where /api lives next to the static site.
+  backendUrl: '',
   websiteVisitNotifyEnabled: true,
   websiteVisitEndpoint: '/api/website/visit',
   visitPublicKeyEndpoint: '/api/website/public-key',
@@ -142,6 +144,11 @@ const config = {
     telegramChannel: process.env.REACT_APP_TELEGRAM_CHANNEL_URL || '#',
     telegramPersonal: process.env.REACT_APP_TELEGRAM_PERSONAL_URL || 'https://t.me/m11mmm112',
     behance: process.env.REACT_APP_BEHANCE_URL || 'https://www.behance.net/anhheng',
+  },
+
+  weather: {
+    endpoint: process.env.REACT_APP_WEATHER_ENDPOINT
+      || 'https://api.open-meteo.com/v1/forecast',
   },
 
   app: {

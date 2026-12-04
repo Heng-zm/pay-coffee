@@ -1,15 +1,11 @@
 import { act, render, screen } from '@testing-library/react';
 import App from './App';
-import { sendWebsiteOpenNotification } from './services/telegramVisitService';
-import { fetchSupporters } from './services/backendService';
-
-jest.mock('./services/telegramVisitService', () => ({
-  sendWebsiteOpenNotification: jest.fn(() => Promise.resolve(true)),
-}));
+import { fetchSupporters, sendWebsiteOpenNotification } from './services/backendService';
 
 jest.mock('./services/backendService', () => ({
   fetchSupporters: jest.fn(() => Promise.resolve([])),
   readSupporterCache: jest.fn(() => []),
+  sendWebsiteOpenNotification: jest.fn(() => Promise.resolve(true)),
 }));
 
 let intersectionCallback;

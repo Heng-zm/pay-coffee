@@ -5,7 +5,7 @@ import MainContent from './components/MainContent';
 import CelebrationPopup from './components/CelebrationPopup';
 import useAppearance from './hooks/useAppearance';
 import { validateConfig } from './config/config';
-import { sendWebsiteOpenNotification } from './services/telegramVisitService';
+import { sendWebsiteOpenNotification } from './services/backendService';
 import './style.css';
 
 const DonationsList = lazy(() => import('./components/DonationsList'));
@@ -100,7 +100,7 @@ function App() {
     const timer = window.setTimeout(() => {
       if (notificationStartedRef.current) return;
       notificationStartedRef.current = true;
-      sendWebsiteOpenNotification().catch(() => undefined);
+      Promise.resolve(sendWebsiteOpenNotification()).catch(() => undefined);
     }, 700);
 
     return () => window.clearTimeout(timer);
@@ -157,9 +157,14 @@ function App() {
 
   return (
     <>
+      <a className="skip-link" href="#payment-container">
+        Skip to payment
+      </a>
+
       <div
         className={`container${!isOnline ? ' offline' : ''}${!configValid ? ' config-invalid' : ''}`}
         id="payment-container"
+        tabIndex={-1}
       >
         <MoneyRain
           theme={appearance.animationTheme}

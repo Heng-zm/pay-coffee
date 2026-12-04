@@ -1,30 +1,42 @@
 <!DOCTYPE html>
-<html lang="km">
+<html lang="en" dir="ltr">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#e10a17" />
-    <meta name="color-scheme" content="light" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="author" content="OZO. DESIGNER" />
     <meta
       name="description"
-      content="ឧបត្ថម្ភលុយទិញកាហ្វេ — Support OZO. DESIGNER by buying a coffee."
+      content="ឧបត្ថម្ភលុយទិញកាហ្វេ — Support OZO. DESIGNER by buying a coffee with KHQR, ABA, ACLEDA or Wing."
     />
 
     <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
     <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
     <link rel="canonical" href="https://pay-coffee-topaz.vercel.app/" />
+    <link
+      rel="preload"
+      as="image"
+      href="%PUBLIC_URL%/qr.PNG"
+      fetchpriority="high"
+    />
 
-    <!-- Supporter names use the existing Google Sans font stack. -->
+    <meta name="application-name" content="PAY COFFEE" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="PAY COFFEE" />
+    <meta name="mobile-web-app-capable" content="yes" />
 
-    <!--
-      Telegram, Facebook, and other crawlers read these static tags directly.
-      Keep every URL absolute and HTTPS. The version query helps invalidate
-      previously cached previews after the image changes.
-    -->
+    <!-- Telegram, Facebook, and other crawlers read these static tags directly.
+         Keep every URL absolute and HTTPS. The version query invalidates
+         previously cached previews after the image changes. -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="PAY COFFEE" />
     <meta property="og:locale" content="km_KH" />
+    <meta property="og:locale:alternate" content="en_US" />
     <meta property="og:url" content="https://pay-coffee-topaz.vercel.app/" />
     <meta property="og:title" content="PAY COFFEE — ឧបត្ថម្ភលុយទិញកាហ្វេ" />
     <meta
@@ -33,11 +45,11 @@
     />
     <meta
       property="og:image"
-      content="https://pay-coffee-topaz.vercel.app/telegram-preview.png?v=20260727"
+      content="https://pay-coffee-topaz.vercel.app/telegram-preview.png?v=20261204"
     />
     <meta
       property="og:image:secure_url"
-      content="https://pay-coffee-topaz.vercel.app/telegram-preview.png?v=20260727"
+      content="https://pay-coffee-topaz.vercel.app/telegram-preview.png?v=20261204"
     />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
@@ -52,14 +64,35 @@
     />
     <meta
       name="twitter:image"
-      content="https://pay-coffee-topaz.vercel.app/telegram-preview.png?v=20260727"
+      content="https://pay-coffee-topaz.vercel.app/telegram-preview.png?v=20261204"
     />
     <meta name="twitter:image:alt" content="PAY COFFEE KHQR payment code preview" />
 
-    <title>PAY COFFEE</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "PAY COFFEE",
+        "alternateName": "ឧបត្ថម្ភលុយទិញកាហ្វេ",
+        "url": "https://pay-coffee-topaz.vercel.app/",
+        "description": "Support OZO. DESIGNER by buying a coffee with KHQR, ABA, ACLEDA or Wing.",
+        "inLanguage": ["en", "km"],
+        "publisher": {
+          "@type": "Person",
+          "name": "OZO. DESIGNER",
+          "url": "https://www.behance.net/anhheng"
+        }
+      }
+    </script>
+
+    <title>PAY COFFEE — Buy OZO. DESIGNER a coffee</title>
   </head>
   <body>
-    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <noscript>
+      <p style="font-family: Arial, sans-serif; padding: 24px; text-align: center;">
+        You need to enable JavaScript to view the payment QR code and bank buttons.
+      </p>
+    </noscript>
     <div id="root"></div>
   </body>
 </html>

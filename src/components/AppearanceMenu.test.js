@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import AppearanceMenu from './AppearanceMenu';
 
-const renderMenu = (overrides = {}) => {
+const setupMenu = (overrides = {}) => {
   const props = {
     theme: 'system',
     animationTheme: 'money',
@@ -16,7 +16,7 @@ const renderMenu = (overrides = {}) => {
 };
 
 test('changes theme and animation preferences', () => {
-  const props = renderMenu();
+  const handlers = setupMenu();
 
   fireEvent.click(screen.getByRole('button', { name: /open appearance settings/i }));
   expect(screen.getByRole('dialog', { name: /appearance settings/i })).toBeInTheDocument();
@@ -24,12 +24,12 @@ test('changes theme and animation preferences', () => {
   fireEvent.click(screen.getByRole('button', { name: /dark/i }));
   fireEvent.click(screen.getByRole('button', { name: /snow/i }));
 
-  expect(props.onThemeChange).toHaveBeenCalledWith('dark');
-  expect(props.onAnimationThemeChange).toHaveBeenCalledWith('snow');
+  expect(handlers.onThemeChange).toHaveBeenCalledWith('dark');
+  expect(handlers.onAnimationThemeChange).toHaveBeenCalledWith('snow');
 });
 
 test('closes the portalled appearance dialog using its close button', () => {
-  renderMenu();
+  setupMenu();
 
   fireEvent.click(screen.getByRole('button', { name: /open appearance settings/i }));
   fireEvent.click(screen.getByRole('button', { name: /close appearance settings/i }));
@@ -38,7 +38,7 @@ test('closes the portalled appearance dialog using its close button', () => {
 });
 
 test('closes the dialog when Escape is pressed', () => {
-  renderMenu();
+  setupMenu();
 
   fireEvent.click(screen.getByRole('button', { name: /open appearance settings/i }));
   fireEvent.keyDown(document, { key: 'Escape' });

@@ -48,13 +48,27 @@ const getMaxSupporters = () => {
   return Math.floor(configuredValue);
 };
 
+// Intl constructors are relatively expensive and this list renders on every
+// refresh, so keep one formatter per currency instead of building one per row.
+const formatterCache = new Map();
+
+const getNumberFormatter = (options) => {
+  const cacheKey = `${options.style || 'decimal'}:${options.currency || ''}`;
+
+  if (!formatterCache.has(cacheKey)) {
+    formatterCache.set(cacheKey, new Intl.NumberFormat('en-US', options));
+  }
+
+  return formatterCache.get(cacheKey);
+};
+
 const formatMoney = (amount, currency = 'USD') => {
   const parsedAmount = Number(amount);
   const safeAmount = Number.isFinite(parsedAmount) ? parsedAmount : 0;
   const safeCurrency = normalizeCurrency(currency);
 
   if (safeCurrency === 'KHR') {
-    const formattedRiel = new Intl.NumberFormat('en-US', {
+    const formattedRiel = getNumberFormatter({
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     }).format(safeAmount);
@@ -63,7 +77,7 @@ const formatMoney = (amount, currency = 'USD') => {
   }
 
   try {
-    return new Intl.NumberFormat('en-US', {
+    return getNumberFormatter({
       style: 'currency',
       currency: safeCurrency,
       minimumFractionDigits: 2,
@@ -89,6 +103,8 @@ const SupporterAvatar = React.memo(({ name, avatarUrl }) => {
         <img
           src={avatarUrl}
           alt=""
+          width="30"
+          height="30"
           loading="lazy"
           decoding="async"
           referrerPolicy="no-referrer"
@@ -317,9 +333,12 @@ const DonationsList = ({ isOnline = true }) => {
                   {donation.name}
                   <span className="supporter-popup" id={popupId} role="tooltip">
                     <span className="popup-supporter-copy">
+                      {/* The name is already announced by the parent element, so
+                          hide this visual repeat from assistive technology. */}
                       <span
                         className={popupNameClassName}
                         lang={nameHasKhmer ? 'km' : undefined}
+                        aria-hidden="true"
                       >
                         {donation.name}
                       </span>

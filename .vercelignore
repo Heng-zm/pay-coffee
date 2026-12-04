@@ -1,0 +1,3 @@
+# Test files must not be deployed as serverless functions.
+api/**/*.test.js
+coverage/

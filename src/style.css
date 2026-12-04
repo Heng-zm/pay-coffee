@@ -219,6 +219,33 @@ img {
   border: 0;
 }
 
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 10000;
+  padding: 10px 16px;
+  color: #fff;
+  background: var(--primary-color);
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-decoration: none;
+  transform: translateY(-160%);
+  transition: transform 160ms ease;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 3px solid rgba(225, 10, 23, 0.35);
+  outline-offset: 3px;
+}
+
+.container:focus {
+  outline: none;
+}
+
 /* ==========================================================
    Keyframes
    ========================================================== */
@@ -551,6 +578,7 @@ img {
 }
 
 .header-brand {
+  margin: 0;
   color: var(--text-dark);
   font-size: clamp(0.92rem, 1.45vw, 1.1rem);
   line-height: 1;
@@ -1932,6 +1960,26 @@ img {
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+.bank-drawer-manual-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  margin-top: 16px;
+  padding: 0 18px;
+  color: #fff;
+  background: var(--primary-color);
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 850;
+  text-decoration: none;
+}
+
+.bank-drawer-manual-link:focus-visible {
+  outline: 3px solid rgba(225, 10, 23, 0.35);
+  outline-offset: 3px;
 }
 
 @keyframes bankDrawerBackdropIn {
